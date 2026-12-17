@@ -179,9 +179,10 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             HQUpdateChecker.check { [weak self] o in self?.reply(cb, o) }
 
         case "downloadUpdate":
-            // 方案 A：iOS 无法应用内安装，打开 GitHub Releases 下载页
+            // 方案 A：iOS 无法应用内安装，打开本仓库 Release 页面（url 由 checkUpdate 从 GitHub Releases 取得）
             let cb = s(a, 1)
-            HQUI.openExternalURL(HQConfig.iosReleasesURL)
+            let releaseURL = s(a, 0)
+            HQUI.openExternalURL(releaseURL.isEmpty ? HQConfig.iosReleasesURL : releaseURL)
             reply(cb, ["ok": false, "msg": "iOS 版请在浏览器中下载并手动安装新版本"])
 
         case "installUpdate":

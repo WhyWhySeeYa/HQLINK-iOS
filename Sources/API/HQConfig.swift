@@ -16,7 +16,8 @@ enum HQConfig {
     /// 与 Android OkHttp 默认 UA 一致，避免网关侧风控差异
     static let userAgent = "okhttp/4.12.0"
 
-    static let manifestURL = "https://hqlink-upd.surge.sh/update.json"
+    /// 更新检查只认本仓库的 GitHub Releases（不再读上游 Android 的 surge 清单）
+    static let releasesLatestAPI = "https://api.github.com/repos/WhyWhySeeYa/HQLINK-iOS/releases/latest"
     /// iOS 版更新下载页（方案 A：检查到新版本时在浏览器打开）
     static let iosReleasesURL = "https://github.com/WhyWhySeeYa/HQLINK-iOS/releases"
 

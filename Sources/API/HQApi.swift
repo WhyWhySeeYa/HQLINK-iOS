@@ -122,7 +122,8 @@ final class HQApi {
         let raw = client.sendSync(req, timeout: 30)
         var r = HQResult()
         if let e = raw.error {
-            r.error = e.localizedDescription
+            let ns = e as NSError
+            r.error = "\(e.localizedDescription) [\(ns.domain) \(ns.code) | \(client.tlsNote)]"
             return r
         }
         r.code = raw.response?.statusCode ?? 0
@@ -139,7 +140,8 @@ final class HQApi {
         let raw = client.sendSync(req, timeout: 30)
         var r = HQResult()
         if let e = raw.error {
-            r.error = e.localizedDescription
+            let ns = e as NSError
+            r.error = "\(e.localizedDescription) [\(ns.domain) \(ns.code) | \(client.tlsNote)]"
             return r
         }
         r.code = raw.response?.statusCode ?? 0

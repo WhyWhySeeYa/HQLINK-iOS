@@ -63,37 +63,62 @@ final class HQClient: NSObject, URLSessionDelegate {
 
     // MARK: - URLSessionDelegate
 
+    /// 最近一次 TLS 挑战的处理结果（用于排障，可随错误文案回传 JS）
+    private(set) var tlsNote = "-"
+
     func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
                     completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
         let method = challenge.protectionSpace.authenticationMethod
         if method == NSURLAuthenticationMethodClientCertificate {
             if let id = identity {
                 let cred = URLCredential(identity: id, certificates: certChain, persistence: .forSession)
+                tlsNote = "client-cert:sent(chain=\(certChain.count))"
                 completionHandler(.useCredential, cred)
             } else {
+                tlsNote = "client-cert:missing"
                 completionHandler(.performDefaultHandling, nil)
             }
             return
         }
         if method == NSURLAuthenticationMethodServerTrust, let trust = challenge.protectionSpace.serverTrust {
-            // 系统信任通过（如普通 https）
+            // 1) 系统信任通过（如普通 https）
             if SecTrustEvaluateWithError(trust, nil) {
+                tlsNote = "trust:system"
                 completionHandler(.useCredential, URLCredential(trust: trust))
                 return
             }
-            // FAW 私有 CA：叶证书与内置 pinned_leaf.der 字节完全一致则放行（等价 Android pinnedTrustManager）
-            if let pinned = pinnedLeaf, let leaf = HQClient.leafData(trust), leaf == pinned {
+            // 2) FAW 私有 CA（且证书 CN=tsp-appgw.faw.cn 与连接域名 fawtsp-appgw.faw.cn 不一致）：
+            //    叶证书与内置 pinned_leaf.der 字节一致 → 以该证书为唯一信任锚重设策略（不校 hostname）重新评估，
+            //    评估通过后的 trust 才能被 URLSession 接受（等价 Android pinnedTrustManager + hostnameVerifier(true)）
+            if let pinned = pinnedLeaf, let leaf = HQClient.leafData(trust), leaf == pinned,
+               let pinnedCert = SecCertificateCreateWithData(nil, pinned as CFData),
+               HQClient.pinTrust(trust, anchor: pinnedCert) {
+                tlsNote = "trust:pinned"
                 completionHandler(.useCredential, URLCredential(trust: trust))
                 return
             }
+            tlsNote = "trust:rejected"
             completionHandler(.cancelAuthenticationChallenge, nil)
             return
         }
         completionHandler(.performDefaultHandling, nil)
     }
 
+    /// 把 challenge 的 serverTrust 重设为「仅信任 pinned 证书 + 不校 hostname」并重新评估
+    static func pinTrust(_ trust: SecTrust, anchor: SecCertificate) -> Bool {
+        let policy = SecPolicyCreateSSL(true, nil)
+        SecTrustSetPolicies(trust, policy)
+        SecTrustSetAnchorCertificates(trust, [anchor] as CFArray)
+        SecTrustSetAnchorCertificatesOnly(trust, true)
+        var err: CFError?
+        return SecTrustEvaluateWithError(trust, &err)
+    }
+
     static func leafData(_ trust: SecTrust) -> Data? {
         if let chain = SecTrustCopyCertificateChain(trust) as? [SecCertificate], let first = chain.first {
+            return SecCertificateCopyData(first) as Data
+        }
+        if let first = SecTrustGetCertificateAtIndex(trust, 0) {
             return SecCertificateCopyData(first) as Data
         }
         return nil

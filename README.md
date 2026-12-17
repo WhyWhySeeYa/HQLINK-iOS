@@ -22,6 +22,7 @@
 ## 系统要求
 
 - **iOS 15.0 及以上**（主要适配/验证目标为 **iOS 16**），仅 iPhone（竖屏）
+- 网关使用私有 CA 且证书 CN 与连接域名不一致：通过 `pinned_leaf.der` 叶证书固定 + 以叶证书为锚重新评估 TLS 信任（等价 Android 的 pinnedTrustManager + hostnameVerifier）
 - 未签名 IPA：需自签安装（爱思助手 / AltStore / Sideloadly，免费 Apple ID 7 天有效期）
   或 TrollStore（iOS 15.0–17.0）
 
@@ -31,8 +32,9 @@
 
 ### 关于更新（iOS 与 Android 的差异）
 
-iOS 不允许 App 应用内安装 IPA：设置页/首页「检查更新」仍会读取官方版本清单并提示新版本，
-点击「立即更新」会打开本仓库的 Releases 页面，请手动下载后用自签工具重签覆盖安装（不丢本地数据）。
+iOS 不允许 App 应用内安装 IPA：App 的「检查更新」只认**本仓库的 GitHub Releases**
+（`api.github.com/repos/WhyWhySeeYa/HQLINK-iOS/releases/latest`，结果缓存 5 分钟；不再读取上游 Android 的更新清单），
+tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对应 Release 页面，请手动下载后用自签工具重签覆盖安装（不丢本地数据）。
 
 ## UI：最新 Liquid Glass 玻璃设计
 
@@ -65,7 +67,7 @@ xcodebuild -project HongqiLINK.xcodeproj -scheme HongqiLINK -configuration Relea
 # 4. 打包未签名 IPA
 mkdir -p build/Payload
 cp -R build/HongqiLINK.xcarchive/Products/Applications/HongqiLINK.app build/Payload/
-(cd build && zip -qry ../HongqiLINK-0.0.0.19-unsigned.ipa Payload)
+(cd build && zip -qry ../HongqiLINK-<version>-unsigned.ipa Payload)
 ```
 
 GitHub Actions（`.github/workflows/ios.yml`）在 push main / tag / 手动触发时自动完成上述步骤并上传 artifact（tag 时发 Release）。
