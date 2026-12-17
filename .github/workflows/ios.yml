@@ -16,8 +16,10 @@ jobs:
       - name: Select newest Xcode
         run: |
           ls -d /Applications/Xcode*.app || true
-          DEV="$(ls -d /Applications/Xcode*.app | tail -n 1)/Contents/Developer"
-          sudo xcode-select -s "$DEV" || true
+          XC="$(ls -d /Applications/Xcode_26*.app 2>/dev/null | head -n 1)"
+          if [ -z "$XC" ]; then XC="$(ls -d /Applications/Xcode*.app | tail -n 1)"; fi
+          echo "Using $XC"
+          sudo xcode-select -s "$XC/Contents/Developer"
           xcodebuild -version
 
       - name: Extract certs from upstream APK

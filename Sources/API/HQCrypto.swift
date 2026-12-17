@@ -7,9 +7,11 @@ enum HQCrypto {
         let input = Data(plain.utf8)
         let key = Data(HQConfig.aesKey.utf8)
         let iv = Data(HQConfig.aesIV.utf8)
+        let inLen = input.count
         guard key.count == kCCKeySizeAES128, iv.count == kCCBlockSizeAES128 else { return "" }
+        let outCap = inLen + kCCBlockSizeAES128
 
-        var out = Data(count: input.count + kCCBlockSizeAES128)
+        var out = Data(count: outCap)
         var outLen = 0
         let status: CCCryptorStatus = out.withUnsafeMutableBytes { outBuf in
             input.withUnsafeBytes { inBuf in
@@ -20,14 +22,14 @@ enum HQCrypto {
                                 CCOptions(kCCOptionPKCS7Padding),
                                 keyBuf.baseAddress, key.count,
                                 ivBuf.baseAddress,
-                                inBuf.baseAddress, input.count,
-                                outBuf.baseAddress, out.count,
+                                inBuf.baseAddress, inLen,
+                                outBuf.baseAddress, outCap,
                                 &outLen)
                     }
                 }
             }
         }
-        guard status == kCCSuccess, outLen > 0, outLen <= out.count else { return "" }
+        guard status == kCCSuccess, outLen > 0, outLen <= outCap else { return "" }
         return out.prefix(outLen).base64EncodedString()
     }
 
