@@ -152,7 +152,7 @@ patch("app.js", [
 # ---- iOS 补丁（v0.0.0.27）：用官方车况快照信号自动推断配备功能（不再靠试错） ----
 patch("app.js", [
     ("  function capHideType(t, label) {",
-     "  var CAP_SIGNALS = {\n    LOCK: ['V143', 'V173', 'V172', 'V174'],\n    WINDOW: ['V145', 'V146', 'V147', 'V148'],\n    SUNROOF: ['V149'],\n    TRUNK: ['V002'],\n    AC_CONTROL: ['V046'],\n    ENGINE: ['P001', 'V399', 'V400', 'V059'],\n    HOSTSEAT_HEAT: ['V317'], VICESEAT_HEAT: ['V316'],\n    DRIVER_SEAT_VENTILATION: ['V573'], PASSENGER_SEAT_VENTILATION: ['V574'],\n    EXTERNAL_REARVIEW_MIRROR_HEATING: ['V504', 'V505']\n  };\n  function capSignalOk(t) {\n    var ks = S.snapKeys;\n    if (!ks || ks.length < 15) return true;\n    var need = CAP_SIGNALS[t];\n    if (!need) return true;\n    for (var i = 0; i < need.length; i++) if (ks.indexOf(need[i]) >= 0) return true;\n    return false;\n  }\n  function capHideType(t, label) {"),
+     "  var CAP_SIGNALS = {\n    LOCK: ['V143', 'V173', 'V172', 'V174'],\n    WINDOW: ['V145', 'V146', 'V147', 'V148'],\n    SUNROOF: ['V149'],\n    TRUNK: ['V002'],\n    AC_CONTROL: ['V046'],\n    ENGINE: ['P001', 'V399', 'V400', 'V059'],\n    HOSTSEAT_HEAT: ['V317'], VICESEAT_HEAT: ['V316'],\n    DRIVER_SEAT_VENTILATION: ['V573'], PASSENGER_SEAT_VENTILATION: ['V574'],\n    EXTERNAL_REARVIEW_MIRROR_HEATING: ['V504', 'V505']\n  };\n  function capSignalOk(t) {\n    var ks = S.snapKeys;\n    if (!ks || ks.length < 15) return true;\n    var need = CAP_SIGNALS[t];\n    if (!need) return true;\n    for (var i = 0; i < need.length; i++) if (ks.indexOf(need[i]) >= 0) return true;\n    return false;\n  }\n  function capHideType(t, label) {", "var CAP_SIGNALS = {"),
     ("    if (_cs) return _cs.indexOf(t) >= 0;\n    if (CAP_HIDDEN.indexOf(t) >= 0) return false;",
      "    if (_cs) return _cs.indexOf(t) >= 0;\n    if (CAP_HIDDEN.indexOf(t) >= 0) return false;\n    if (!capSignalOk(t)) return false;"),
     ("    var map = (body.result && body.result.mapData) || {};\n    S.snap = map;",
@@ -168,4 +168,14 @@ patch("app.js", [
     ("    var quick = quickFor(feats);\n    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });",
      "    var quick = quickFor(feats);\n    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });\n    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });",
      "quick = quick.filter(function (q) { return q.more"),
+])
+
+# ---- iOS 补丁（v0.0.0.28）：严格模式 —— 没有官方快照信号佐证的功能一律隐藏 ----
+patch("app.js", [
+    ("    var need = CAP_SIGNALS[t];\n    if (!need) return true;",
+     "    if (t === 'UNLOCK') t = 'LOCK';\n    if (t === 'FIND_VEHICLE' || t === 'LIGHT_FLASH') return true;\n    var need = CAP_SIGNALS[t];\n    if (!need) return false;",
+     "if (!need) return false;"),
+    ("      supported = []; hidden = [];\n      for (var _hk = 0; _hk < CTRL_CATALOG.length; _hk++) {\n        var _hc2 = CTRL_CATALOG[_hk];\n        if (feats[_hc2.key]) supported.push(_hc2.key); else hidden.push(_hc2.key);\n      }\n    }\n    var label = rawSeries || '红旗';",
+     "      supported = []; hidden = [];\n      for (var _hk = 0; _hk < CTRL_CATALOG.length; _hk++) {\n        var _hc2 = CTRL_CATALOG[_hk];\n        if (feats[_hc2.key]) supported.push(_hc2.key); else hidden.push(_hc2.key);\n      }\n    }\n    if (S.snapKeys && S.snapKeys.length >= 15) {\n      for (var _si = 0; _si < CTRL_CATALOG.length; _si++) {\n        var _sc = CTRL_CATALOG[_si], _sany = false;\n        for (var _sj = 0; _sj < _sc.items.length; _sj++) if (capSignalOk(_sc.items[_sj].type)) { _sany = true; break; }\n        if (!_sany) delete feats[_sc.key];\n      }\n      supported = []; hidden = [];\n      for (var _sk = 0; _sk < CTRL_CATALOG.length; _sk++) {\n        var _sc2 = CTRL_CATALOG[_sk];\n        if (feats[_sc2.key]) supported.push(_sc2.key); else hidden.push(_sc2.key);\n      }\n    }\n    var label = rawSeries || '红旗';",
+     "if (S.snapKeys && S.snapKeys.length >= 15) {"),
 ])

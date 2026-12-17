@@ -124,8 +124,10 @@
   function capSignalOk(t) {
     var ks = S.snapKeys;
     if (!ks || ks.length < 15) return true;
+    if (t === 'UNLOCK') t = 'LOCK';
+    if (t === 'FIND_VEHICLE' || t === 'LIGHT_FLASH') return true;
     var need = CAP_SIGNALS[t];
-    if (!need) return true;
+    if (!need) return false;
     for (var i = 0; i < need.length; i++) if (ks.indexOf(need[i]) >= 0) return true;
     return false;
   }
@@ -245,6 +247,18 @@
       for (var _hk = 0; _hk < CTRL_CATALOG.length; _hk++) {
         var _hc2 = CTRL_CATALOG[_hk];
         if (feats[_hc2.key]) supported.push(_hc2.key); else hidden.push(_hc2.key);
+      }
+    }
+    if (S.snapKeys && S.snapKeys.length >= 15) {
+      for (var _si = 0; _si < CTRL_CATALOG.length; _si++) {
+        var _sc = CTRL_CATALOG[_si], _sany = false;
+        for (var _sj = 0; _sj < _sc.items.length; _sj++) if (capSignalOk(_sc.items[_sj].type)) { _sany = true; break; }
+        if (!_sany) delete feats[_sc.key];
+      }
+      supported = []; hidden = [];
+      for (var _sk = 0; _sk < CTRL_CATALOG.length; _sk++) {
+        var _sc2 = CTRL_CATALOG[_sk];
+        if (feats[_sc2.key]) supported.push(_sc2.key); else hidden.push(_sc2.key);
       }
     }
     var label = rawSeries || '红旗';
