@@ -1,0 +1,72 @@
+name: iOS Build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app || true
+          DEV="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)/Contents/Developer"
+          sudo xcode-select -s "$DEV" || true
+          xcodebuild -version
+
+      - name: Extract certs from upstream APK
+        run: bash scripts/extract-from-apk.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build for simulator (compile check)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project HongqiLINK.xcodeproj -scheme HongqiLINK -configuration Debug \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build/dd build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO 2>&1 | tee build/sim.log | tail -n 120
+
+      - name: Archive (unsigned)
+        run: |
+          set -o pipefail
+          mkdir -p build
+          xcodebuild -project HongqiLINK.xcodeproj -scheme HongqiLINK -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -archivePath build/HongqiLINK.xcarchive archive \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" 2>&1 | tee build/archive.log | tail -n 80
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/HongqiLINK.xcarchive/Products/Applications/HongqiLINK.app build/Payload/
+          cd build && zip -qry ../HongqiLINK-0.0.0.19-unsigned.ipa Payload
+          cd ..
+          ls -la HongqiLINK-0.0.0.19-unsigned.ipa
+
+      - name: Verify IPA contents
+        run: |
+          unzip -l HongqiLINK-0.0.0.19-unsigned.ipa | grep -E 'Payload/HongqiLINK.app/(Info.plist|web/index.html|web/app.js|web/h5.glb|certs/client.p12|certs/pinned_leaf.der)$'
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: HongqiLINK-unsigned-ipa
+          path: HongqiLINK-0.0.0.19-unsigned.ipa
+
+      - name: Upload Release (tag only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: HongqiLINK-*-unsigned.ipa

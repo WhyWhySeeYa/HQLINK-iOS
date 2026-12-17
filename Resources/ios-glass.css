@@ -1,0 +1,130 @@
+/* ============================================================
+   红旗LINK · iOS Liquid Glass 增强层（iOS 26 Liquid Glass 风格）
+   在原有「液态玻璃」主题之上叠加：
+   - 更厚的半透明折射材质（blur + saturate + brightness）
+   - 顶部镜面高光 / 底部内阴影（玻璃边缘折射感）
+   - 胶囊形主按钮、悬浮 Dock、玻璃表单字段与底部弹层
+   仅 iOS 端加载（index.html 在 style.css 之后引入）
+   ============================================================ */
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+
+/* ---------- 玻璃卡片：多层折射 + 镜面边 ---------- */
+.glass{
+  background:
+    linear-gradient(135deg, rgba(255,255,255,.68) 0%, rgba(255,255,255,.42) 42%, rgba(255,255,255,.54) 100%);
+  -webkit-backdrop-filter:blur(30px) saturate(210%) brightness(1.03);
+  backdrop-filter:blur(30px) saturate(210%) brightness(1.03);
+  border:1px solid rgba(255,255,255,.62);
+  box-shadow:
+    0 22px 46px -20px rgba(24,42,78,.32),
+    0 2px 8px rgba(24,42,78,.05),
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(255,255,255,.34),
+    inset 0 0 0 1px rgba(255,255,255,.28);
+}
+
+/* ---------- 悬浮 Dock：通透胶囊 ---------- */
+.dock{
+  background:linear-gradient(180deg, rgba(255,255,255,.74), rgba(246,249,255,.56));
+  -webkit-backdrop-filter:blur(32px) saturate(210%) brightness(1.04);
+  backdrop-filter:blur(32px) saturate(210%) brightness(1.04);
+  border:1px solid rgba(255,255,255,.72);
+  box-shadow:
+    0 24px 48px -18px rgba(20,40,80,.38),
+    0 2px 8px rgba(20,40,80,.06),
+    inset 0 1.5px 0 rgba(255,255,255,.96),
+    inset 0 -1px 0 rgba(255,255,255,.36);
+}
+.dock button.on{
+  box-shadow:
+    0 12px 24px -10px rgba(206,32,44,.70),
+    inset 0 1px 0 rgba(255,255,255,.45),
+    inset 0 -1px 0 rgba(120,0,10,.22);
+}
+
+/* ---------- 主按钮：胶囊 + 顶部高光 ---------- */
+.btn.primary{
+  border-radius:999px;
+  background:linear-gradient(180deg,#ff6a5e 0%,#e0303a 48%,#c81e2b 100%);
+  box-shadow:
+    0 16px 30px -14px rgba(206,32,44,.62),
+    inset 0 1px 0 rgba(255,255,255,.55),
+    inset 0 -1px 0 rgba(120,0,10,.25);
+}
+.btn.ghost{
+  border-radius:999px;
+  background:linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.64));
+  -webkit-backdrop-filter:blur(24px) saturate(200%);
+  backdrop-filter:blur(24px) saturate(200%);
+  border:1px solid rgba(255,255,255,.82);
+  box-shadow:
+    0 12px 24px -18px rgba(24,42,78,.42),
+    inset 0 1px 0 rgba(255,255,255,.96);
+}
+.btn.danger{border-radius:999px;}
+
+/* ---------- 输入框：内凹玻璃 ---------- */
+.field{
+  background:rgba(255,255,255,.58);
+  border:1px solid rgba(255,255,255,.86);
+  box-shadow:inset 0 1px 2px rgba(15,30,60,.06), inset 0 -1px 0 rgba(255,255,255,.82);
+}
+.field:focus-within{
+  border-color:rgba(216,35,47,.34);
+  box-shadow:inset 0 1px 2px rgba(15,30,60,.05), 0 0 0 4px rgba(216,35,47,.10);
+}
+
+/* ---------- 图标按钮 / 急救按钮：镜面 ---------- */
+.iconbtn{
+  background:linear-gradient(180deg, rgba(255,255,255,.74), rgba(255,255,255,.46));
+  -webkit-backdrop-filter:blur(24px) saturate(220%) brightness(1.04);
+  backdrop-filter:blur(24px) saturate(220%) brightness(1.04);
+  border:1px solid rgba(255,255,255,.85);
+  box-shadow:
+    0 10px 20px -10px rgba(20,40,80,.35),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1px 0 rgba(255,255,255,.32);
+}
+.sos-top{
+  box-shadow:
+    0 10px 22px -12px rgba(200,25,40,.55),
+    inset 0 1.5px 0 #fff,
+    inset 0 -1px 0 rgba(200,25,40,.14);
+}
+
+/* ---------- 底部弹层：Liquid Glass 面板 ---------- */
+.mask{
+  background:rgba(15,25,45,.28);
+  -webkit-backdrop-filter:blur(8px) saturate(140%);
+  backdrop-filter:blur(8px) saturate(140%);
+}
+.sheet{
+  border-radius:34px 34px 0 0;
+  background:linear-gradient(180deg, rgba(252,253,255,.88), rgba(244,248,255,.94));
+  -webkit-backdrop-filter:blur(36px) saturate(190%);
+  backdrop-filter:blur(36px) saturate(190%);
+  border-top:1px solid rgba(255,255,255,.86);
+  box-shadow:
+    0 -22px 60px -22px rgba(20,40,80,.38),
+    inset 0 1px 0 rgba(255,255,255,.96);
+}
+
+/* ---------- Toast：磨砂胶囊 ---------- */
+.toast{
+  border-radius:999px;
+  -webkit-backdrop-filter:blur(22px) saturate(180%);
+  backdrop-filter:blur(22px) saturate(180%);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22);
+}
+
+}  /* @supports */
+
+/* 降低透明度（辅助功能）：退化为不透明面板 */
+@media (prefers-reduced-transparency: reduce){
+  .glass,.dock,.sheet,.iconbtn,.btn.ghost,.field{
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+    background:rgba(255,255,255,.94) !important;
+  }
+}

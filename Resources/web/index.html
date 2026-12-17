@@ -1,0 +1,577 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>红旗LINK</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ios-glass.css">
+</head>
+<body>
+
+<!-- ============ SVG 图标库 ============ -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+<defs>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5L8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-steer" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9.4 12H3.6M14.6 12h5.8M12 14.6V20.5M12 14.2v-10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M19.6 12a7.6 7.6 0 1 1-2.2-5.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19.8 4.2v4.6h-4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M12.2 9.2l-2.4 3h1.7l-.5 2.8 2.6-3.3h-1.8l.4-2.5z" fill="currentColor"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18.2" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="18" cy="5.8" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 17.2c3.4-1 1-4.6 3.8-5.8 2.6-1.1 1-4 3.8-5.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="1.5 3.2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.2V12l3.2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 3.5V21" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M5 4.5c4-2 8.5 2 14.5 0v9c-6 2-10.5-2-14.5 0z" fill="currentColor"/></symbol>
+  <symbol id="i-car" viewBox="0 0 24 24"><path d="M4.5 11.5l1.7-4.6A2 2 0 0 1 8.1 5.6h7.8a2 2 0 0 1 1.9 1.3l1.7 4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M3 12.8A1.6 1.6 0 0 1 4.6 11.2h14.8A1.6 1.6 0 0 1 21 12.8V16a1 1 0 0 1-1 1h-.9M5.9 17H4a1 1 0 0 1-1-1v-3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="7.7" cy="16.6" r="1.9" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="16.3" cy="16.6" r="1.9" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.8" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-unlock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.2-1.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="15.8" r="1.4" fill="currentColor"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6.2 9.2a5.8 5.8 0 0 1 11.6 0c0 5 2.2 5.8 2.2 7.3H4c0-1.5 2.2-2.3 2.2-7.3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.2 19.8a2 2 0 0 0 3.6 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5L4.2 13.4h6.4L9.4 21.5l9-11.2h-6.5l1.1-7.8z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-trunk" viewBox="0 0 24 24"><path d="M3.5 9.5L12 4l8.5 5.5v8.5a1 1 0 0 1-1 1h-15a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.6 9.6L12 14l8.4-4.4M12 14v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-window" viewBox="0 0 24 24"><rect x="4.5" y="3.5" width="15" height="17" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 3.5v17M4.5 12h15" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-sunroof" viewBox="0 0 24 24"><rect x="3.5" y="5.5" width="17" height="9.5" rx="2.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10.2h17M8 19h8M12 15v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-ac" viewBox="0 0 24 24"><path d="M12 2.5v19M4.2 6.8l15.6 10.4M19.8 6.8L4.2 17.2M12 2.5l-2 2M12 2.5l2 2M12 21.5l-2-2M12 21.5l2-2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-seat" viewBox="0 0 24 24"><path d="M5 4v7.6a2.8 2.8 0 0 0 2.8 2.8H14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M5 14.4h8.9a2.1 2.1 0 0 1 2.1 2.1v3.1H7.9A2.9 2.9 0 0 1 5 16.7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M17.4 5.6c1 1.2 1 2.3 0 3.5M20.3 4.4c1.4 1.6 1.4 3.3 0 4.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-power" viewBox="0 0 24 24"><path d="M12 3.5v8" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M6.6 6.8a8 8 0 1 0 10.8 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 2.8v5.4c0 4.8-3.2 7.8-7.5 9.8-4.3-2-7.5-5-7.5-9.8V5.8L12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9.1 12l2.2 2.2 3.8-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 2.5v2.6M12 18.9v2.6M2.5 12h2.6M18.9 12h2.6M5.2 5.2l1.9 1.9M16.9 16.9l1.9 1.9M18.8 5.2l-1.9 1.9M7.1 16.9l-1.9 1.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-spray" viewBox="0 0 24 24"><path d="M8.5 9h6.5v10.6a1.4 1.4 0 0 1-1.4 1.4h-3.7a1.4 1.4 0 0 1-1.4-1.4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 9V5.6h3.6V9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.5 4l2.6-.9M17.5 7l2.6.9M17.5 5.5h3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-mirror" viewBox="0 0 24 24"><path d="M4.8 13.6a6.2 4 0 1 1 12.4 0 6.2 4 0 0 1-12.4 0z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M11 17.6v2.9M7.5 20.5h7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M17.8 4c.8 1 .8 1.9 0 2.9M20.4 3.1c1.1 1.4 1.1 2.7 0 4.1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-bulb" viewBox="0 0 24 24"><path d="M9.6 18h4.8M10.4 21h3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 3a6 6 0 0 0-3.7 10.7c.7.6 1.2 1.3 1.2 2.3h5c0-1 .5-1.7 1.2-2.3A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-wind" viewBox="0 0 24 24"><path d="M3 8h10.5a2.6 2.6 0 1 0-2.5-3.2M3 12h15a2.6 2.6 0 1 1-2.5 3.2M3 16h7.5a2.3 2.3 0 1 1-2.2 2.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-fire" viewBox="0 0 24 24"><path d="M12.2 2.8c.5 3-2 4.6-2 7.2a1.9 1.9 0 0 0 3.8 0c0-1 .3-1.6.8-2.2 1.9 1.9 3.2 3.9 3.2 6.2a6 6 0 0 1-12 0c0-4 4-6.2 6.2-11.2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.3 12a8.3 8.3 0 1 1-2.4-5.9" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><path d="M20.3 3.8v5h-5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4.6 20.4c.8-3.9 3.7-5.9 7.4-5.9s6.6 2 7.4 5.9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21.3s6.8-5.4 6.8-11.3a6.8 6.8 0 1 0-13.6 0c0 5.9 6.8 11.3 6.8 11.3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="10" r="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="M9.5 5.5l6.5 6.5-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M9.5 21H5.5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M16 16.5l4.5-4.5L16 7.5M20.5 12H9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 13L20 3.2M15.6 7.6l3 3M18.2 5l2 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 11v5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="7.8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6.5L9.5 17 4 11.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3.5v11.6M7.4 10.8L12 15.4l4.6-4.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3.6" y="3.6" width="6.4" height="6.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="14" y="3.6" width="6.4" height="6.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="3.6" y="14" width="6.4" height="6.4" rx="1.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M14 14h2.6v2.6H14zM17.8 17.8h2.6v2.6h-2.6zM14 20.4h1.4M20.4 14v1.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M4.5 17.5a8.5 8.5 0 1 1 15 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M12 14l3.6-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="14.3" r="1.3" fill="currentColor"/></symbol>
+  <symbol id="i-fuel" viewBox="0 0 24 24"><path d="M4 21V6a2 2 0 0 1 2-2h5a2 2 0 0 1 2 2v15M3 21h11M4 11h9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M15.5 8h1.5a2 2 0 0 1 2 2v5.6a1.6 1.6 0 0 0 3.2 0V9.4l-2.7-2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-tire" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-door" viewBox="0 0 24 24"><path d="M5.5 21V4.6A1.2 1.2 0 0 1 6.7 3.4h10.1a1.2 1.2 0 0 1 1.2 1.2V21M3.5 21h17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="14.2" cy="12.4" r="1" fill="currentColor"/></symbol>
+  <symbol id="i-net" viewBox="0 0 24 24"><path d="M5 20v-3.2M10 20v-6.4M15 20v-9.6M20 20V5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 7h9M17.5 7H20M4 17h3M11.5 17H20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="15.2" cy="7" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.2" cy="17" r="2.3" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a4.4 4.4 0 0 0 5.9 5.9l-8.6 8.6a2.1 2.1 0 0 1-3-3l8.6-8.6a4.4 4.4 0 0 1-5.9-5.9l2.5 2.5 2.5-.6.6-2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M21.4 16.6v2.7a2 2 0 0 1-2.2 2 19.4 19.4 0 0 1-8.4-3 19 19 0 0 1-5.9-5.9 19.4 19.4 0 0 1-3-8.5 2 2 0 0 1 2-2.2h2.7a2 2 0 0 1 2 1.7c.1 1 .4 2 .7 2.8a2 2 0 0 1-.5 2.1L8 8.9a15.8 15.8 0 0 0 6 6l1.1-1.1a2 2 0 0 1 2.1-.4c.9.3 1.9.6 2.8.7a2 2 0 0 1 1.4 2.5z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M3.5 8.5A2 2 0 0 1 5.5 6.5h2l1.3-2h6.4l1.3 2h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="1.8"/></symbol>
+  <symbol id="i-horn" viewBox="0 0 24 24"><path d="M4 9.6h3.1l6.7-4.2v13.2l-6.7-4.2H4z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.7 8.8c1.5 1.7 1.5 4.7 0 6.4M19.6 6.3c2.7 3 2.7 8.4 0 11.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.8 15.8l4.7 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6.6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 2.6v3.2M12 18.2v3.2M2.6 12h3.2M18.2 12h3.2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-carview" viewBox="0 0 24 24"><path d="M5 15.2l1.6-4.7a2.2 2.2 0 0 1 2.1-1.5h6.6a2.2 2.2 0 0 1 2.1 1.5l1.6 4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 15.2h16v3.3h-2.5M6.5 18.5H4v-3.3M8.2 13.1h7.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-nav" viewBox="0 0 24 24"><path d="M20.7 3.3L3.4 10.4l6.9 3.3 3.3 6.9z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10.3 13.7l10.4-10.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-med" viewBox="0 0 24 24"><path d="M9.5 3.8h5v5.7h5.7v5h-5.7v5.7h-5v-5.7H3.8v-5h5.7z" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/></symbol>
+  <symbol id="i-scan" viewBox="0 0 24 24"><path d="M4 8.4V5.6A1.6 1.6 0 0 1 5.6 4h2.8M15.6 4h2.8A1.6 1.6 0 0 1 20 5.6v2.8M20 15.6v2.8a1.6 1.6 0 0 1-1.6 1.6h-2.8M8.4 20H5.6A1.6 1.6 0 0 1 4 18.4v-2.8M4.2 12h15.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-charge" viewBox="0 0 24 24"><rect x="5" y="3.4" width="9.8" height="17.2" rx="2.3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12.2 7.1L8.9 12h2.4l-.8 3.8 3.5-5h-2.4l.6-3.7z" fill="currentColor"/><path d="M14.8 7.8h2.1a1.7 1.7 0 0 1 1.7 1.7v6a1.5 1.5 0 0 0 3 0v-5.7l-2.2-2.2M7.2 17.1h5.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.65 5.37 5.93.86-4.29 4.18 1.01 5.9L12 17.02l-5.3 2.79 1.01-5.9-4.29-4.18 5.93-.86z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><path d="M6 3.5h7.5L18.5 8v11a1.5 1.5 0 0 1-1.5 1.5H6A1.5 1.5 0 0 1 4.5 19V5A1.5 1.5 0 0 1 6 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 3.7V8h4.8M8.2 12.4h6.6M8.2 16h4.2" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.6" y="5.4" width="16.8" height="15" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.8 10h16.4M8 3.4v4M16 3.4v4M8.2 14h3.2M8.2 17.3h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-record" viewBox="0 0 24 24"><path d="M6 3.5h7.5L18.5 8v6.2a5 5 0 0 1-5 5H6A1.5 1.5 0 0 1 4.5 17.7V5A1.5 1.5 0 0 1 6 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M13.2 3.7V8h4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="14.2" cy="15.2" r="3.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14.2 13.3v2.1l1.4.9" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-crown" viewBox="0 0 24 24"><path d="M4 17.6h16M4.6 7.3l4.1 4.1L12 5.8l3.3 5.6 4.1-4.1-1.5 8.1H6.1L4.6 7.3z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+</defs>
+</svg>
+
+<div class="bg"><i class="b1"></i><i class="b2"></i><i class="b3"></i></div>
+
+<!-- ============ 登录页 ============ -->
+<section id="login" class="login hidden">
+  <div class="login-top">
+    <div class="logo"><img src="img/logo.png" alt=""></div>
+    <h1>红旗LINK</h1>
+    <p id="login-sub">登录您的红旗智联账号</p>
+  </div>
+
+  <div class="glass login-card">
+    <div id="step1" class="lstep">
+      <div class="l-label">手机号</div>
+      <div class="field">
+        <span class="pre">+86</span>
+        <input id="in-phone" type="tel" inputmode="numeric" maxlength="11" placeholder="请输入手机号" autocomplete="off">
+        <button id="in-clear" class="field-x hidden" aria-label="清除"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <button id="btn-send" class="btn primary">获取验证码</button>
+    </div>
+
+    <div id="step2" class="lstep hidden">
+      <div class="l-label">请输入验证码</div>
+      <div class="l-sub">已发送至 <b id="lb-phone">—</b></div>
+      <div class="field code-field">
+        <input id="in-code" type="tel" inputmode="numeric" maxlength="6" placeholder="6 位验证码" autocomplete="off">
+      </div>
+      <button id="btn-login" class="btn primary">登 录</button>
+      <div class="l-links">
+        <a id="lnk-change">更改手机号</a>
+        <a id="lnk-resend" class="off">重新发送</a>
+      </div>
+    </div>
+
+    <div id="login-err" class="l-err"></div>
+
+    <label class="agree" id="agree-row">
+      <span id="agree-box" class="abox"><svg class="ic"><use href="#i-check"/></svg></span>
+      <span class="agree-t">我已阅读并同意 <a id="lnk-terms">《用户协议》</a> 和 <a id="lnk-privacy">《隐私政策》</a></span>
+    </label>
+  </div>
+
+  <a id="lnk-import" class="login-import">从其他设备导入登录态</a>
+  <div class="login-foot">独立客户端 · 直连红旗官方网关</div>
+</section>
+
+<!-- ============ 主界面 ============ -->
+<div id="app" class="app hidden">
+  <header class="top">
+    <div class="top-l">
+      <div class="hello" id="h-hello">下午好</div>
+      <div class="name" id="h-name">—</div>
+      <button class="top-loc" id="btn-map" aria-label="查看车辆位置">
+        <svg class="ic"><use href="#i-pin"/></svg>
+        <span id="loc-title">定位中…</span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+    </div>
+    <div class="top-r">
+      <button class="sos-top" id="btn-sos" aria-label="急救呼叫"><svg class="ic"><use href="#i-phone"/></svg><span>急救呼叫</span></button>
+    </div>
+  </header>
+
+  <button id="up-banner" class="up-banner hidden" aria-label="新版本">
+    <svg class="ic"><use href="#i-download"/></svg>
+    <span id="up-banner-t">发现新版本</span>
+    <b>立即更新</b>
+  </button>
+
+  <main id="pages">
+    <div id="ptr" class="ptr" aria-hidden="true"><div class="ptr-pill"><i class="ptr-spin"></i><span id="ptr-txt">下拉刷新</span></div></div>
+    <!-- 爱车 -->
+    <section class="page active" id="p-car">
+      <div class="glass hero">
+        <div class="hero-top">
+          <div>
+            <div class="plate" id="c-plate">— —</div>
+            <div class="model" id="c-model">—</div>
+          </div>
+          <div class="chip" id="c-chip"><i></i><span id="c-chip-t">在线</span></div>
+        </div>
+        <div class="stage" id="car-stage">
+          <img id="car-static" class="car-static" src="img/car_h5.png" alt="红旗H5展车">
+          <canvas id="car3d" class="car-canvas hidden" aria-label="3D车模"></canvas>
+          <div class="paint-dots stage-paint" id="paint-bar"></div>
+          <div class="stage-foot"><span id="s-upd">等待同步…</span></div>
+          <div class="stage-modes" id="stage-modes"><div class="mode-opts" id="mode-opts"><button class="stage-3d" id="btn-25d" data-mode="25d" aria-label="切换2.5D车模">2.5D</button><button class="stage-3d" id="btn-3d" data-mode="3d" aria-label="切换3D车模">3D</button></div><button class="mode-toggle" id="btn-modes" aria-label="展开视角模式" aria-expanded="false"><span class="mode-cur" id="mode-cur">2D</span><svg class="mode-chev" viewBox="0 0 12 12" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+        </div>
+        <div class="hero-stats">
+          <div class="hstat"><b id="s-mile">—</b><span>总里程 km</span></div>
+          <div class="hstat hstat-fuel" id="fuel-card"><div class="fuel-top"><b id="s-oil">—</b><em id="s-oil-pct"></em></div><div class="fuel-track"><i id="s-oil-fill"></i></div><span>油量</span></div>
+          <div class="hstat"><b id="s-tire">—</b><span>胎压 bar</span></div>
+        </div>
+      </div>
+
+      <div id="ctrl-wrap"></div>
+
+      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">历史记录 ›</a></div>
+      <button class="glass drive-entry" id="drive-entry">
+        <div class="de-scorebox">
+          <b id="sv-score">—</b>
+          <span>综合评分</span>
+        </div>
+        <div class="de-mid">
+          <div class="de-item"><b id="sv-mile">—</b><span>累计里程 km</span></div>
+          <div class="de-item"><b id="sv-days">—</b><span>陪伴天数</span></div>
+        </div>
+        <span class="de-go"><svg class="ic"><use href="#i-chev"/></svg></span>
+      </button>
+      <div class="pad-b"></div>
+    </section>
+
+    <!-- 服务 -->
+    <section class="page" id="p-service">
+      <div class="svc-page">
+
+        <!-- 充电服务 -->
+        <section class="glass svc-card" id="svc-charge">
+          <h2 class="svc-h">充电服务</h2>
+          <button class="svc-map" id="svc-charge-map" aria-label="查看附近充电站">
+            <svg class="svc-map-svg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <rect width="360" height="170" fill="#e8f0fb"/>
+              <g fill="#cfe3bc">
+                <path d="M-8 60C24 42 46 18 86 12 116 8 132 20 114 36 82 58 44 70-8 82Z"/>
+                <path d="M262 130C286 108 318 102 350 108L368 154C340 168 300 166 270 154Z"/>
+                <path d="M118 26C140 12 166 14 176 26 184 38 168 50 144 50 124 50 110 40 118 26Z" fill="#d9ead2"/>
+              </g>
+              <g fill="#b7dbfb">
+                <path d="M196 34C220 24 246 32 250 52 254 74 234 92 208 96 188 99 172 86 174 66 176 52 182 40 196 34Z"/>
+                <path d="M56 120C70 112 88 116 92 130 98 148 84 162 66 164 48 166 36 154 38 140 40 130 46 126 56 120Z"/>
+                <path d="M292 36C306 28 328 34 334 48 342 64 330 82 310 84 294 86 280 74 282 58 284 48 286 40 292 36Z"/>
+              </g>
+              <g fill="#d8e6f7" opacity=".85">
+                <rect x="206" y="12" width="28" height="16" rx="3" transform="rotate(-14 220 20)"/>
+                <rect x="244" y="98" width="34" height="18" rx="3" transform="rotate(18 261 107)"/>
+                <rect x="140" y="118" width="30" height="18" rx="3" transform="rotate(-22 155 127)"/>
+                <rect x="18" y="24" width="30" height="16" rx="3" transform="rotate(14 33 32)"/>
+                <rect x="304" y="112" width="30" height="16" rx="3" transform="rotate(-12 319 120)"/>
+              </g>
+              <g fill="none" stroke="#d2e1f4" stroke-width="1.6">
+                <path d="M0 96h120M140 20h120M260 70h100M0 152h60M250 120h100M58 0v60M220 0v72M320 0v54M138 100v70"/>
+              </g>
+              <g fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M-20 128L66 62 142 8" stroke-width="15"/>
+                <path d="M40 190L116 112 206 42 306 18 380 26" stroke-width="16"/>
+                <path d="M-10 38L84 98 170 170 260 196" stroke-width="11"/>
+                <path d="M198-10L232 48 266 104 376 132" stroke-width="13"/>
+                <path d="M96-10L128 46 116 108 78 176" stroke-width="9"/>
+                <path d="M162 0L182 62 160 128 176 176" stroke-width="7"/>
+              </g>
+            </svg>
+            <span class="svc-map-shade"></span>
+            <span class="svc-map-txt">
+              <b>20公里内有<em>24</em>个充电站</b>
+              <span>查看附近<svg class="ic chev"><use href="#i-chev"/></svg></span>
+            </span>
+          </button>
+          <div class="svc-acts">
+            <button class="svc-act" id="svc-act-scan"><span class="svc-act-ic"><svg class="ic"><use href="#i-scan"/></svg></span><span>扫一扫</span></button>
+            <button class="svc-act" id="svc-act-nearby"><span class="svc-act-ic"><svg class="ic"><use href="#i-charge"/></svg></span><span>附近充电站</span></button>
+            <button class="svc-act" id="svc-act-fav"><span class="svc-act-ic"><svg class="ic"><use href="#i-star"/></svg></span><span>收藏充电站</span></button>
+            <button class="svc-act" id="svc-act-history"><span class="svc-act-ic"><svg class="ic"><use href="#i-doc"/></svg></span><span>充电记录</span></button>
+          </div>
+        </section>
+
+        <!-- 维保与权益 -->
+        <section class="glass svc-card" id="svc-maint">
+          <h2 class="svc-h">维保与权益</h2>
+          <p class="svc-maint-note" id="svc-maint-note">正在同步保养计划…</p>
+          <button class="svc-book" id="svc-book" aria-label="立即预约维保">
+            <img src="img/svc_maint_banner.jpg" alt="立即预约维保 竭诚为您服务">
+          </button>
+          <div class="svc-acts">
+            <button class="svc-act" id="svc-act-plan"><span class="svc-act-ic"><svg class="ic"><use href="#i-cal"/></svg></span><span>保养计划</span></button>
+            <button class="svc-act" id="svc-act-records"><span class="svc-act-ic"><svg class="ic"><use href="#i-record"/></svg></span><span>服务记录</span></button>
+            <button class="svc-act" id="svc-act-rights"><span class="svc-act-ic"><svg class="ic"><use href="#i-crown"/></svg></span><span>服务权益</span></button>
+            <button class="svc-act sos" id="svc-act-road"><span class="svc-act-ic"><span class="svc-sos">SOS</span></span><span>道路救援</span></button>
+          </div>
+        </section>
+
+        <!-- 附近门店 -->
+        <section class="glass svc-card svc-card-store" id="svc-store">
+          <button class="svc-store-head" id="svc-store-open">
+            <span class="svc-store-title">附近门店<svg class="ic chev"><use href="#i-chev"/></svg></span>
+            <span class="svc-store-more" id="svc-store-more">正在同步门店…</span>
+          </button>
+          <button class="svc-store-photo" id="svc-store-photo" aria-label="查看附近门店">
+            <img id="svc-store-img" src="img/svc_store.jpg" alt="附近门店">
+          </button>
+          <div class="svc-store-info">
+            <div class="svc-store-txt">
+              <b id="svc-store-name">正在同步门店…</b>
+              <span id="svc-store-addr">—</span>
+            </div>
+            <div class="svc-store-btns">
+              <button class="svc-round" id="svc-store-call" aria-label="拨打电话"><svg class="ic"><use href="#i-phone"/></svg></button>
+              <button class="svc-round dark" id="svc-store-nav" aria-label="导航到店"><svg class="ic"><use href="#i-nav"/></svg></button>
+            </div>
+          </div>
+          <div class="svc-store-foot">
+            <button class="svc-store-tel" id="svc-store-tel"><svg class="ic"><use href="#i-phone"/></svg><span id="svc-store-tel-txt">—</span></button>
+            <span class="svc-store-dist"><i>距离近</i><b id="svc-store-dist-b">—</b></span>
+          </div>
+        </section>
+
+      </div>
+      <div class="pad-b"></div>
+    </section>
+
+    <!-- 我的 -->
+    <section class="page" id="p-mine">
+      <button class="glass profile tap" id="me-profile-card">
+        <span class="avatar" id="me-avatar">红</span>
+        <span class="pinfo">
+          <span class="pname" id="me-name">—</span>
+          <span class="pphone" id="me-phone">—</span>
+          <span class="pbio" id="me-bio"></span>
+        </span>
+        <svg class="ic chev"><use href="#i-chev"/></svg>
+      </button>
+
+      <div class="glass list">
+        <button class="row tap" id="me-archive"><span>车辆档案</span><b class="dim" id="me-archive-sub">查看</b><svg class="ic chev"><use href="#i-car"/></svg></button>
+      </div>
+
+      <div class="sec"><span>设置</span></div>
+      <div class="glass list">
+        <button class="row tap" id="me-sync"><span>多设备同步登录</span><svg class="ic chev"><use href="#i-sliders"/></svg></button>
+        <button class="row tap" id="me-update"><span>检查更新</span><b class="dim" id="me-ver">v0.0.0.16</b></button>
+        <button class="row tap" id="me-about"><span>关于红旗LINK</span><svg class="ic chev"><use href="#i-info"/></svg></button>
+      </div>
+
+      <button class="btn danger" id="btn-logout"><svg class="ic"><use href="#i-out"/></svg>退出登录</button>
+      <p class="foot-note">红旗LINK 0.0.0.16 · 独立客户端<br>数据直连红旗官方网关，个人资料同步红旗云端</p>
+      <div class="pad-b"></div>
+    </section>
+  </main>
+
+  <!-- 个人资料（二级页） -->
+  <section id="profile-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="prof-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">个人资料</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="sub-body" id="prof-body">
+      <div class="glass prof-card">
+        <button class="prof-avatar" id="prof-avatar-btn" aria-label="更换头像">
+          <span id="prof-avatar">红</span>
+          <i class="prof-cam"><svg class="ic"><use href="#i-camera"/></svg></i>
+        </button>
+        <div class="prof-name" id="prof-name-show">—</div>
+        <div class="prof-bio-show" id="prof-bio-show"></div>
+      </div>
+
+      <div class="sec"><span>基本资料</span></div>
+      <div class="glass prof-form">
+        <label class="pf-row"><span>昵称</span><input id="prof-nick" type="text" maxlength="20" placeholder="请输入昵称"></label>
+        <label class="pf-row pf-bio"><span>简介</span><textarea id="prof-bio" maxlength="80" rows="3" placeholder="写一句个性签名"></textarea></label>
+        <button class="btn primary" id="prof-save">保存资料</button>
+      </div>
+
+      <div class="sec"><span>账号与安全</span></div>
+      <div class="glass list">
+        <div class="row"><span>用户 ID</span><b class="mono" id="prof-aid">—</b></div>
+        <button class="row tap" id="prof-avatar-edit"><span>更换头像</span><b class="dim">从相册选择</b></button>
+        <button class="row tap" id="prof-phone"><span>手机号</span><b class="dim" id="prof-phone-t">—</b></button>
+        <button class="row tap" id="prof-pw"><span>修改密码</span><svg class="ic chev"><use href="#i-key"/></svg></button>
+      </div>
+      <div class="pad-b"></div>
+    </div>
+  </section>
+
+  <!-- 急救呼叫（二级页） -->
+  <section id="sos-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="sos-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">急救呼叫</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="sos-cats" id="sos-cats"></div>
+    <div class="sos-search">
+      <svg class="ic"><use href="#i-search"/></svg>
+      <input id="sos-search-input" type="text" autocomplete="off" placeholder="搜索公司 / 网点 / 地址 / 电话"/>
+      <button class="sos-search-clear hidden" id="sos-search-clear" aria-label="清空"><svg class="ic"><use href="#i-x"/></svg></button>
+    </div>
+    <div class="sos-subcats hidden" id="sos-subcats"></div>
+    <div class="sub-body" id="sos-body">
+      <div class="sos-locbar"><svg class="ic"><use href="#i-pin"/></svg><span id="sos-loc">定位中…</span></div>
+      <div class="sos-list" id="sos-list"></div>
+    </div>
+    <div class="sos-action hidden" id="sos-action">
+      <div class="sos-act-info">
+        <span>已选地址 <em id="sos-act-dist"></em></span>
+        <b id="sos-act-name">—</b>
+      </div>
+      <div class="sos-act-btns">
+        <button class="sos-act-btn call" id="sos-act-call"><svg class="ic"><use href="#i-phone"/></svg><span>打电话</span></button>
+        <button class="sos-act-btn nav" id="sos-act-nav"><svg class="ic"><use href="#i-nav"/></svg><span>去这里</span></button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 服务预约（二级页） -->
+  <section id="appt-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="appt-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">服务预约</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="sub-body appt-body" id="appt-body">
+      <div class="appt-banner">
+        <span class="appt-plate" id="appt-plate">—</span>
+        <img src="img/car_h5.png" alt="">
+      </div>
+      <div class="sync-tip hidden" id="appt-sync-tip"></div>
+
+      <div class="appt-sec">
+        <h3 class="appt-h">联系人</h3>
+        <label class="appt-line appt-float" id="appt-name-wrap">
+          <span>联系人姓名</span>
+          <input id="appt-name" type="text" maxlength="20" autocomplete="off" placeholder="">
+        </label>
+        <label class="appt-line appt-phone">
+          <span class="appt-lbl">电话号码</span>
+          <input id="appt-phone" type="tel" maxlength="11" inputmode="numeric" autocomplete="off" placeholder="请输入电话号码">
+        </label>
+      </div>
+
+      <div class="appt-sec">
+        <div class="appt-head"><h3 class="appt-h">预约项目</h3><span class="appt-count" id="appt-proj-count">共0项</span></div>
+        <div class="appt-projs" id="appt-projs">
+          <button type="button" data-proj="保养">保养</button>
+          <button type="button" data-proj="维修">维修</button>
+          <button type="button" data-proj="钣喷">钣喷</button>
+          <button type="button" data-proj="检测">检测</button>
+        </div>
+      </div>
+
+      <div class="appt-sec">
+        <div class="appt-pickup-row">
+          <div class="appt-pickup-tt"><h3 class="appt-h">取车服务</h3><span id="appt-pickup-txt">免费取送剩余—次</span></div>
+          <button type="button" class="appt-switch" id="appt-pickup" role="switch" aria-checked="false" aria-label="取车服务"><i></i></button>
+        </div>
+        <p class="appt-note">收费标准参考代驾服务市场价，最终与体验中心协定</p>
+      </div>
+
+      <div class="appt-sec">
+        <h3 class="appt-h">预约时间</h3>
+        <p class="appt-note">每天17点前可约次日，17点后最早可约后日</p>
+        <div class="appt-dates" id="appt-dates"></div>
+      </div>
+
+      <div class="appt-sec appt-dealer">
+        <h3 class="appt-h">经销商</h3>
+        <button type="button" class="appt-field" id="appt-city-btn">
+          <span class="appt-field-lbl">经销商所在地</span>
+          <span class="appt-field-val" id="appt-city-val">—</span>
+          <svg class="ic chev"><use href="#i-chev"/></svg>
+        </button>
+        <div class="appt-store" id="appt-store">
+          <div class="appt-store-body" id="appt-store-body">
+            <b id="appt-store-name">正在同步门店…</b>
+            <span id="appt-store-dist">距离：—</span>
+            <span id="appt-store-addr">地址：—</span>
+          </div>
+          <button type="button" class="appt-collapse" id="appt-collapse" aria-label="收起门店信息"><svg class="ic"><use href="#i-chev"/></svg></button>
+        </div>
+        <button type="button" class="appt-field appt-time-field" id="appt-time-btn">
+          <span class="appt-field-lbl">到店时间</span>
+          <span class="appt-field-val placeholder" id="appt-time-val">请选择到店时间</span>
+          <svg class="ic chev"><use href="#i-chev"/></svg>
+        </button>
+      </div>
+    </div>
+    <div class="appt-foot"><button class="appt-submit" id="appt-submit">立即预约</button></div>
+  </section>
+
+  <!-- 服务权益（二级页） -->
+  <section id="rights-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="rights-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">服务权益</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="svc-tabs" id="rights-tabs">
+      <button type="button" data-rt="warranty" class="on">终身免费保修</button>
+      <button type="button" data-rt="rescue">道路救援</button>
+      <button type="button" data-rt="pickup">上门取送车</button>
+      <button type="button" data-rt="free">免费保养</button>
+    </div>
+    <div class="sub-body" id="rights-body"></div>
+  </section>
+
+  <!-- 服务记录（二级页） -->
+  <section id="records-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="records-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">服务记录</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="svc-tabs svc-tabs-5" id="records-tabs">
+      <button type="button" data-rtab="book" class="on">预约记录</button>
+      <button type="button" data-rtab="visit">进店记录</button>
+      <button type="button" data-rtab="pickup">取送记录</button>
+      <button type="button" data-rtab="maint">维保记录</button>
+      <button type="button" data-rtab="smart">智能服务</button>
+    </div>
+    <div class="sub-body" id="records-body"></div>
+  </section>
+
+  <!-- 保养计划（二级页） -->
+  <section id="plan-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="plan-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">保养计划</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="sub-body" id="plan-body">
+      <div class="plan-state" id="plan-state">正在同步保养计划…</div>
+    </div>
+  </section>
+
+  <!-- 车辆档案（二级页） -->
+  <section id="archive-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="archive-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">车辆档案</div>
+      <span class="sub-spacer"></span>
+    </div>
+    <div class="sub-body" id="archive-body">
+      <div class="glass list arch-list">
+        <div class="row"><span>车型</span><b id="ar-series">—</b></div>
+        <div class="row"><span>款型</span><b id="ar-trim">—</b></div>
+        <div class="row"><span>车牌</span><b id="ar-plate">—</b></div>
+        <div class="row"><span>VIN</span><b id="ar-vin" class="mono">—</b></div>
+      </div>
+      <div class="pad-b"></div>
+    </div>
+  </section>
+
+  <!-- 驾驶数据（二级页） -->
+  <section id="drive-page" class="subpage hidden">
+    <div class="sub-top">
+      <button class="iconbtn" id="drv-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+      <div class="sub-title">驾驶数据</div>
+      <button class="iconbtn" id="drv-refresh" aria-label="刷新"><svg class="ic"><use href="#i-refresh"/></svg></button>
+    </div>
+    <div class="sub-body" id="drv-body"></div>
+  </section>
+
+  <nav class="dock" id="dock">
+    <button data-tab="car" class="on"><svg class="ic"><use href="#i-car"/></svg><span>爱车</span></button>
+    <button data-tab="service"><svg class="ic"><use href="#i-wrench"/></svg><span>服务</span></button>
+    <button data-tab="mine"><svg class="ic"><use href="#i-user"/></svg><span>我的</span></button>
+  </nav>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<div id="sheet-mask" class="mask hidden">
+  <div class="glass sheet" id="sheet">
+    <div class="sheet-bar"></div>
+    <div id="sheet-body"></div>
+  </div>
+</div>
+
+<!-- ============ 车辆位置地图（二级页） ============ -->
+<section id="map-page" class="mappage hidden">
+  <div class="map-view" id="map-view">
+    <div class="map-tiles" id="map-tiles"></div>
+    <div class="map-tint"></div>
+    <div class="map-overlay" id="map-overlay">
+      <div class="map-car" id="map-car">
+        <span class="map-pulse"></span>
+        <span class="map-pin"><svg><use href="#i-car"/></svg></span>
+      </div>
+    </div>
+  </div>
+  <button class="map-back" id="map-back" aria-label="返回"><svg class="ic"><use href="#i-back"/></svg></button>
+  <button class="map-horn" id="map-horn"><svg class="ic"><use href="#i-horn"/></svg><span>闪灯鸣笛</span></button>
+  <div class="map-tools">
+    <button class="map-tool" id="map-search" aria-label="搜索地点"><svg class="ic"><use href="#i-search"/></svg></button>
+    <button class="map-tool" id="map-locate" aria-label="定位到车辆"><svg class="ic"><use href="#i-locate"/></svg></button>
+    <button class="map-tool" id="map-carview" aria-label="车辆位置"><svg class="ic"><use href="#i-carview"/></svg></button>
+  </div>
+  <div class="map-card" id="map-card">
+    <div class="map-card-txt">
+      <div class="map-card-title" id="map-title">车辆位置</div>
+      <div class="map-card-sub" id="map-sub">定位中…</div>
+    </div>
+    <button class="map-nav" id="map-nav" aria-label="打开地图导航"><svg class="ic"><use href="#i-nav"/></svg></button>
+  </div>
+</section>
+
+<script src="three.min.js"></script>
+<script src="GLTFLoader.js"></script>
+<script src="car3d.js"></script>
+<script src="car360.js"></script>
+<script src="cities.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

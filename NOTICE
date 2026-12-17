@@ -1,0 +1,14 @@
+NOTICE
+
+本仓库是 z915088581/HQLINK_APP（红旗LINK，Android）的非官方 iOS 移植版。
+
+1. 红旗（Hongqi）、红旗 H5 等名称、标识及相关车型外观设计归其权利人所有。
+2. Resources/web/h5.glb、Resources/web/car360/ 下的车型渲染图、paint_mask.png 等素材仅作为演示/学习素材，
+   版权归原权利人所有，不属于 MIT License 授权范围；如权利人提出异议，请自行替换或删除。
+3. client.p12 与 pinned_leaf.der 为官方客户端私有证书材料：不在本仓库中提交，
+   构建时通过 scripts/extract-from-apk.sh 从上游 Release APK 提取，仅供个人学习研究使用。
+4. 第三方组件：
+   - Three.js / GLTFLoader — MIT License
+   - OkHttp（Android 版）— Apache License 2.0
+   - ZXing core（Android 版）— Apache License 2.0
+   - 本项目 iOS 端使用系统框架（WebKit / Foundation / Security / AVFoundation / Vision / CoreImage / PhotosUI）与 CommonCrypto。

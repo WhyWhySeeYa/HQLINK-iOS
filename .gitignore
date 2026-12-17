@@ -1,0 +1,20 @@
+# 构建产物
+build/
+DerivedData/
+*.xcarchive
+*.ipa
+*.dSYM
+*.xcresult
+HongqiLINK.xcodeproj/
+
+# 证书：CI/本地构建时从上游 Release APK 自动提取（不入库）
+Resources/certs/
+Resources/certs/*.p12
+Resources/certs/*.der
+
+# 系统/编辑器
+.DS_Store
+xcuserdata/
+*.xcuserstate
+.idea/
+.vscode/

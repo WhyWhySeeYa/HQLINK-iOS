@@ -1,0 +1,427 @@
+import Foundation
+import UIKit
+
+/// 对应 Android Api.java：所有官方接口（直连红旗网关 + hqapp 业务 + 高德逆地理 + 头像下载）。
+/// 所有公开方法同步跑在后台队列，completion 统一回主线程。
+final class HQApi {
+    static let shared = HQApi()
+
+    private let client = HQClient.shared
+    private let store = HQStore.shared
+    private let bg = DispatchQueue(label: "hq.api", attributes: .concurrent)
+
+    private let clockLock = NSLock()
+    private var clockSynced = false
+    private var serverOffsetMs: Int64 = 0
+
+    // MARK: - 时钟校准
+
+    func calibrateClock() {
+        bg.async { _ = self.ensureClock() }
+    }
+
+    @discardableResult
+    private func ensureClock() -> Bool {
+        clockLock.lock()
+        defer { clockLock.unlock() }
+        if clockSynced { return true }
+        return calibrateLocked()
+    }
+
+    @discardableResult
+    private func forceCalibrateClock() -> Bool {
+        clockLock.lock()
+        defer { clockLock.unlock() }
+        return calibrateLocked()
+    }
+
+    private func calibrateLocked() -> Bool {
+        guard let url = URL(string: HQConfig.host + "/") else { return false }
+        var req = URLRequest(url: url)
+        req.httpMethod = "GET"
+        let raw = client.sendSync(req, timeout: 15)
+        guard let resp = raw.response else { return false }
+        var dateText = resp.value(forHTTPHeaderField: "Date")
+        if dateText == nil {
+            for (k, v) in resp.allHeaderFields {
+                if String(describing: k).lowercased() == "date", let s = v as? String { dateText = s; break }
+            }
+        }
+        guard let d = dateText, !d.isEmpty else { return false }
+        let fmt = DateFormatter()
+        fmt.locale = Locale(identifier: "en_US_POSIX")
+        fmt.timeZone = TimeZone(identifier: "GMT")
+        fmt.dateFormat = "EEE, dd MMM yyyy HH:mm:ss 'GMT'"
+        guard let date = fmt.date(from: d) else { return false }
+        let offset = Int64((date.timeIntervalSince1970 * 1000).rounded()) - Int64((Date().timeIntervalSince1970 * 1000).rounded())
+        serverOffsetMs = offset
+        clockSynced = true
+        return true
+    }
+
+    private var signt: Int64 {
+        Int64((Date().timeIntervalSince1970 * 1000).rounded()) + serverOffsetMs
+    }
+
+    // MARK: - 请求构造
+
+    static func urlEncode(_ s: String) -> String {
+        var allowed = CharacterSet.alphanumerics
+        allowed.insert(charactersIn: "-_.*")
+        return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
+    }
+
+    private func baseHeaders() -> [String: String] {
+        let st = signt
+        let nc = HQCrypto.nonce()
+        return [
+            "signt": String(st),
+            "devModel": "HBP-AL00",
+            "simAudit": "SUCCEED",
+            "os": "android",
+            "appVer": HQConfig.appVer,
+            "appkey": HQConfig.appKey,
+            "nonce": nc,
+            "atsCode": HQCrypto.atsCode(signt: st, nonce: nc),
+            "appVerCode": HQConfig.appVerCode,
+            "manufacturer": "HUAWEI",
+            "User-Agent": HQConfig.userAgent
+        ]
+    }
+
+    private func makeRequest(_ urlString: String, method: String = "GET", body: Data? = nil,
+                             auth: Bool = true, contentType: String? = nil) -> URLRequest? {
+        guard let url = URL(string: urlString) else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        var headers = baseHeaders()
+        if auth {
+            let tk = store.token
+            headers["token"] = tk
+            headers["Authorization"] = "Bearer " + tk
+            headers["vin"] = store.vin
+        }
+        if let ct = contentType { headers["Content-Type"] = ct }
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+        req.httpBody = body
+        return req
+    }
+
+    private func jsonBody(_ obj: [String: Any]) -> Data? {
+        try? JSONSerialization.data(withJSONObject: obj, options: [])
+    }
+
+    private func postJSON(_ url: String, _ obj: [String: Any], auth: Bool = true) -> HQResult {
+        execute(makeRequest(url, method: "POST", body: jsonBody(obj), auth: auth, contentType: "application/json"))
+    }
+
+    private func execute(_ req: URLRequest?) -> HQResult {
+        guard let req = req else {
+            var r = HQResult(); r.error = "无效请求地址"; return r
+        }
+        let raw = client.sendSync(req, timeout: 30)
+        var r = HQResult()
+        if let e = raw.error {
+            r.error = e.localizedDescription
+            return r
+        }
+        r.code = raw.response?.statusCode ?? 0
+        r.body = raw.data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        r.ok = r.code == 200 && (r.body.contains("\"SUCCEED\"") || r.body.contains("\"statusCode\":\"0\""))
+        r.sessionExpired = r.body.contains("user.0032") || r.body.contains("登录信息已过期")
+        return r
+    }
+
+    private func parseHq(_ req: URLRequest?) -> HQResult {
+        guard let req = req else {
+            var r = HQResult(); r.error = "无效请求地址"; return r
+        }
+        let raw = client.sendSync(req, timeout: 30)
+        var r = HQResult()
+        if let e = raw.error {
+            r.error = e.localizedDescription
+            return r
+        }
+        r.code = raw.response?.statusCode ?? 0
+        r.body = raw.data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+        r.ok = false
+        if r.code == 200 && !r.body.isEmpty {
+            if let o = HQJson.object(r.body) {
+                let code = HQJson.str(o["code"]).isEmpty ? HQJson.str(o["statusCode"]) : HQJson.str(o["code"])
+                r.ok = (code == "000000" || code == "0")
+                if !r.ok {
+                    let m = HQJson.str(o["msg"]).isEmpty ? HQJson.str(o["statusMessage"]) : HQJson.str(o["msg"])
+                    r.error = m.isEmpty ? "云端返回异常" : m
+                }
+            }
+        } else if r.code != 200 {
+            r.error = "HTTP \(r.code)"
+        }
+        return r
+    }
+
+    private func run(_ work: @escaping () -> HQResult, _ completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            let r = work()
+            DispatchQueue.main.async { completion(r) }
+        }
+    }
+
+    // MARK: - 登录
+
+    func sendCode(_ phone: String, completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            _ = self.ensureClock()
+            var r = self.doSendCode(phone)
+            if !r.ok && r.body.contains("非法请求拦截") {
+                _ = self.forceCalibrateClock()
+                r = self.doSendCode(phone)
+            }
+            DispatchQueue.main.async { completion(r) }
+        }
+    }
+
+    private func doSendCode(_ phone: String) -> HQResult {
+        let enc = HQApi.urlEncode(HQCrypto.aesEncryptBase64(phone))
+        let url = HQConfig.host + "/faw-gaia/user/verifyCode/getVerifyCode?useFlag=carOwner_app_verifyLogin&mobile=" + enc
+        return execute(makeRequest(url, auth: false, contentType: "*/*"))
+    }
+
+    func login(_ phone: String, _ code: String, completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            _ = self.ensureClock()
+            var r = self.doLogin(phone, code)
+            if !r.ok && r.body.contains("非法请求拦截") {
+                _ = self.forceCalibrateClock()
+                r = self.doLogin(phone, code)
+            }
+            DispatchQueue.main.async { completion(r) }
+        }
+    }
+
+    private func doLogin(_ phone: String, _ code: String) -> HQResult {
+        let body: [String: Any] = [
+            "inviteCode": "",
+            "mobile": HQCrypto.aesEncryptBase64(phone),
+            "deviceId": store.deviceId + "tsp2",
+            "verificationCode": HQCrypto.aesEncryptBase64(code)
+        ]
+        return execute(makeRequest(HQConfig.host + "/faw-gaia/user/account/vc/login",
+                                   method: "POST", body: jsonBody(body), auth: false, contentType: "application/json"))
+    }
+
+    // MARK: - 车况 / 位置 / 驾驶 / 控车
+
+    func snapshot(completion: @escaping (HQResult) -> Void) {
+        run({ self.postJSON(HQConfig.host + "/vehicle-status/public/condition/getSnapshotV2", ["vin": self.store.vin]) }, completion)
+    }
+
+    func location(completion: @escaping (HQResult) -> Void) {
+        run({ self.execute(self.makeRequest(HQConfig.host + "/location/public/location/getLastLocation?uniqueId=" + self.store.vin)) }, completion)
+    }
+
+    func vhlInfo(completion: @escaping (HQResult) -> Void) {
+        run({ self.execute(self.makeRequest(HQConfig.host + "/vehicle-customer/vehCusRelation/getVhlInfo?vin=" + self.store.vin)) }, completion)
+    }
+
+    func vehicleInfo(completion: @escaping (HQResult) -> Void) {
+        let url = HQConfig.host + "/fusionLayer/ownership/queryDefaultVinByUserId?aid=" + store.aid + "&token=" + store.token
+        run({ self.execute(self.makeRequest(url, auth: true, contentType: "application/json")) }, completion)
+    }
+
+    func driveSta(completion: @escaping (HQResult) -> Void) {
+        run({ self.postJSON(HQConfig.host + "/drive-behavior/public/drive/getAppDriveSta", ["vin": self.store.vin]) }, completion)
+    }
+
+    func driveHistory(completion: @escaping (HQResult) -> Void) {
+        run({ self.postJSON(HQConfig.host + "/drive-behavior/public/ev-drive/getHistoryDriveInfos", ["vin": self.store.vin]) }, completion)
+    }
+
+    func driveSummary(_ period: String, completion: @escaping (HQResult) -> Void) {
+        let path: String
+        if period == "week" { path = "/drive-behavior/public/ev-drive/getWeekDriveInfos" }
+        else if period == "month" { path = "/drive-behavior/public/ev-drive/getMonthDriveInfos" }
+        else { path = "/drive-behavior/public/ev-drive/getYearDriveInfos" }
+        run({ self.postJSON(HQConfig.host + path, ["vin": self.store.vin]) }, completion)
+    }
+
+    func driveList(_ pageIndex: Int, _ pageSize: Int, completion: @escaping (HQResult) -> Void) {
+        let pi = pageIndex < 1 ? 1 : pageIndex
+        let ps = pageSize < 1 ? 10 : min(pageSize, 50)
+        run({
+            self.postJSON(HQConfig.host + "/drive-behavior/public/ev-drive/getDriveInfoList",
+                          ["vin": self.store.vin, "pageIndex": pi, "pageSize": ps])
+        }, completion)
+    }
+
+    func parkingPhoto(completion: @escaping (HQResult) -> Void) {
+        run({ self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": "", "vin": self.store.vin]) }, completion)
+    }
+
+    func control(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {
+        run({
+            var o: [String: Any] = ["vin": self.store.vin, "op": op]
+            if !opType.isEmpty { o["opType"] = opType }
+            o["pin"] = HQCrypto.encPin(self.store.pin)
+            o["source"] = "APP"
+            o["deviceId"] = self.store.deviceId
+            var ext: [String: Any] = [:]
+            if let e = HQJson.object(extJson) { ext = e }
+            o["extendAttribute"] = ext
+            o["version"] = 1
+            o["needVehStateOnResp"] = true
+            return self.execute(self.makeRequest(HQConfig.host + "/ca-vehicle-control/public/control/control?source=user",
+                                                 method: "POST", body: self.jsonBody(o), auth: true, contentType: "application/json"))
+        }, completion)
+    }
+
+    /// 同步轮询（在后台线程调用）：查询控车指令执行结果。
+    func pollSync(_ operationId: String) -> HQResult {
+        let url = HQConfig.host + "/ca-vehicle-control/public/control/polling?appId=&operationid=" + operationId
+        return execute(makeRequest(url, method: "POST", body: Data(), auth: true, contentType: "application/json"))
+    }
+
+    // MARK: - 逆地理（高德网页服务，无需登录态）
+
+    func reverseGeocode(_ lat: String, _ lng: String, completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            var r = HQResult()
+            let urlStr = "https://www.amap.com/service/regeo?longitude=" + HQApi.urlEncode(lng) + "&latitude=" + HQApi.urlEncode(lat)
+            if let url = URL(string: urlStr) {
+                var req = URLRequest(url: url)
+                req.setValue("Mozilla/5.0 (Linux; Android 12) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36", forHTTPHeaderField: "User-Agent")
+                req.setValue("https://www.amap.com/", forHTTPHeaderField: "Referer")
+                let raw = self.client.sendSync(req, session: self.client.geoSession, timeout: 12)
+                if let e = raw.error {
+                    r.error = e.localizedDescription
+                } else {
+                    r.code = raw.response?.statusCode ?? 0
+                    r.body = raw.data.flatMap { String(data: $0, encoding: .utf8) } ?? ""
+                    r.ok = r.code == 200 && r.body.contains("\"status\":\"1\"")
+                }
+            } else {
+                r.error = "无效请求地址"
+            }
+            DispatchQueue.main.async { completion(r) }
+        }
+    }
+
+    // MARK: - hqapp（fawcshop）业务接口
+
+    private func hqHeaders(_ req: inout URLRequest) {
+        var dev = store.deviceId
+        if dev.count < 12 { dev = "d936a85e6d3dd799" }
+        let headers: [String: String] = [
+            "Authorization": store.token,
+            "aid": store.kcId,
+            "platform": "2",
+            "o35xzbbp": "qjzsuioa",
+            "version": HQConfig.appVer,
+            "X-Feature": "sprint3-demo",
+            "anonymousId": dev,
+            "tenantId": "03001001",
+            "Content-Type": "application/json",
+            "User-Agent": HQConfig.userAgent
+        ]
+        for (k, v) in headers { req.setValue(v, forHTTPHeaderField: k) }
+    }
+
+    private func hqRequestBuilder(_ urlString: String, method: String, body: Data?) -> URLRequest? {
+        guard let url = URL(string: urlString) else { return nil }
+        var req = URLRequest(url: url)
+        req.httpMethod = method
+        hqHeaders(&req)
+        req.httpBody = body
+        return req
+    }
+
+    func hqProfile(completion: @escaping (HQResult) -> Void) {
+        run({
+            let kid = self.store.kcId
+            if kid.isEmpty { var r = HQResult(); r.error = "当前登录态缺少云端资料标识，请重新登录"; return r }
+            let ts = Int64((Date().timeIntervalSince1970 * 1000).rounded())
+            let url = HQConfig.hqApp + "/members/nova/visitor/queryHomePageInfo?interviewId=" + kid + "&refreshTime=" + String(ts)
+            return self.parseHq(self.hqRequestBuilder(url, method: "GET", body: nil))
+        }, completion)
+    }
+
+    func hqRequest(_ method: String, _ path: String, _ bodyText: String, completion: @escaping (HQResult) -> Void) {
+        run({
+            let kid = self.store.kcId
+            if kid.isEmpty { var r = HQResult(); r.error = "当前登录态缺少云端资料标识，请重新登录"; return r }
+            let p = path.trimmingCharacters(in: .whitespacesAndNewlines)
+            if p.isEmpty { var r = HQResult(); r.error = "接口路径为空"; return r }
+            let url: String
+            if p.hasPrefix("http://") || p.hasPrefix("https://") { url = p }
+            else { url = HQConfig.hqApp + (p.hasPrefix("/") ? p : "/" + p) }
+            let m = method.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            if m == "POST" {
+                let t = bodyText.trimmingCharacters(in: .whitespacesAndNewlines)
+                let txt = t.isEmpty ? "{}" : bodyText
+                return self.parseHq(self.hqRequestBuilder(url, method: "POST", body: txt.data(using: .utf8)))
+            }
+            return self.parseHq(self.hqRequestBuilder(url, method: "GET", body: nil))
+        }, completion)
+    }
+
+    func hqModifyProfile(nickname: String?, signature: String?, userImg: String?, completion: @escaping (HQResult) -> Void) {
+        run({
+            let kid = self.store.kcId
+            if kid.isEmpty { var r = HQResult(); r.error = "当前登录态缺少云端资料标识，请重新登录"; return r }
+            var o: [String: Any] = [:]
+            if let n = nickname { o["nickname"] = n }
+            if let s = signature { o["userSignature"] = s }
+            if let u = userImg { o["userImg"] = u }
+            if o.isEmpty {
+                var r = HQResult(); r.ok = true; r.body = "{\"code\":\"000000\"}"; return r
+            }
+            let body = try? JSONSerialization.data(withJSONObject: o, options: [])
+            return self.parseHq(self.hqRequestBuilder(HQConfig.hqApp + "/mall/v1/apiCus/jc_user_ext/modifyUserExt",
+                                                      method: "POST", body: body))
+        }, completion)
+    }
+
+    func hqUploadAvatar(_ jpeg: Data, completion: @escaping (HQResult) -> Void) {
+        run({
+            let kid = self.store.kcId
+            if kid.isEmpty { var r = HQResult(); r.error = "当前登录态缺少云端资料标识，请重新登录"; return r }
+            guard let url = URL(string: HQConfig.hqApp + "/contentcenter/base/v2/content/uploadPicUtils") else {
+                var r = HQResult(); r.error = "无效请求地址"; return r
+            }
+            let boundary = "----HQLINK" + UUID().uuidString.replacingOccurrences(of: "-", with: "")
+            var body = Data()
+            func add(_ s: String) { if let d = s.data(using: .utf8) { body.append(d) } }
+            add("--\(boundary)\r\n")
+            add("Content-Disposition: form-data; name=\"imgFile\"; filename=\"avatar.jpg\"\r\n")
+            add("Content-Type: image/jpeg\r\n\r\n")
+            body.append(jpeg)
+            add("\r\n--\(boundary)--\r\n")
+            var req = URLRequest(url: url)
+            req.httpMethod = "POST"
+            self.hqHeaders(&req)
+            req.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
+            req.httpBody = body
+            return self.parseHq(req)
+        }, completion)
+    }
+
+    func avatarUrlOf(_ body: String) -> String {
+        guard let o = HQJson.object(body),
+              let data = o["data"] as? [String: Any],
+              let arr = data["result"] as? [[String: Any]],
+              let first = arr.first else { return "" }
+        return HQJson.str(first["mediaFullPath"])
+    }
+
+    /// 下载头像并压成 192 的 dataURL（避免 WebView 不信任私有 CA 而头像裂图）。同步方法，请在后台线程调用。
+    func fetchAvatarDataUrl(_ urlString: String) -> String {
+        guard !urlString.isEmpty, let url = URL(string: urlString) else { return "" }
+        var req = URLRequest(url: url)
+        req.setValue(HQConfig.userAgent, forHTTPHeaderField: "User-Agent")
+        let raw = client.sendSync(req, session: client.imageSession, timeout: 15)
+        guard raw.error == nil, let data = raw.data, !data.isEmpty, data.count <= 8 * 1024 * 1024 else { return "" }
+        guard let img = UIImage(data: data) else { return "" }
+        guard let jpeg = ImageTools.centerSquareJPEG(img, side: 192, quality: 0.86) else { return "" }
+        return "data:image/jpeg;base64," + jpeg.base64EncodedString()
+    }
+}
