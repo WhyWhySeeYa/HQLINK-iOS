@@ -141,3 +141,17 @@
 .sheet{ padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
 .pad-b{ height: calc(118px + env(safe-area-inset-bottom, 0px)); }
 .toast{ bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+
+/* ============================================================
+   首页「驾驶数据」卡片重构：评分徽章 + 两列数据分隔线，排版更均衡
+   ============================================================ */
+.drive-entry{ padding:15px 14px 15px 14px; gap:12px; }
+.de-scorebox{ width:76px; height:76px; border-radius:22px; box-shadow:0 12px 24px -12px rgba(200,25,40,.55), inset 0 1px 0 rgba(255,255,255,.35); }
+.de-scorebox b{ font-size:26px; letter-spacing:-.5px; }
+.de-scorebox span{ font-size:10px; letter-spacing:.3px; }
+.de-mid{ display:grid; grid-template-columns:1fr 1fr; gap:0; }
+.de-item{ padding:4px 6px 4px 12px; border-left:1px solid rgba(15,30,60,.08); }
+.de-item:first-child{ border-left:0; padding-left:2px; }
+.de-item b{ font-size:19px; line-height:1.2; }
+.de-item span{ margin-top:4px; font-size:10px; font-weight:700; color:var(--ink3); letter-spacing:.2px; }
+.de-go{ width:30px; height:30px; }

@@ -2485,9 +2485,9 @@
     if ((rs[0] && rs[0].expired) || (rs[1] && rs[1].expired) || (rs[2] && rs[2].expired)) {
       return handleExpired();
     }
+    applyVehicle(rs[2]);
     applySnapshot(rs[0]);
     applyLocation(rs[1]);
-    applyVehicle(rs[2]);
     if (manual) toast('已刷新');
   }
 
@@ -2528,6 +2528,27 @@
     return found ? on : null;
   }
 
+  function hqNotifyOnce(key, title, body, gapMs) {
+    if (!N || !N.notify) return;
+    try {
+      var last = Number(localStorage.getItem('hqlink_notify_' + key) || 0);
+      if (Date.now() - last < gapMs) return;
+      localStorage.setItem('hqlink_notify_' + key, String(Date.now()));
+    } catch (e) {}
+    try { call('notify', title, body, key); } catch (e2) {}
+  }
+  function tankCapacityL(series) {
+    var s = String(series || '').toUpperCase().replace(/\s+/g, '');
+    if (!s) return 0;
+    if (s.indexOf('EHS9') >= 0) return 0;
+    if (s.indexOf('HS5') >= 0) return 64;
+    if (s.indexOf('HS7') >= 0) return 75;
+    if (s.indexOf('HS3') >= 0) return 55;
+    if (s.indexOf('H9') >= 0) return 80;
+    if (s.indexOf('H6') >= 0) return 55;
+    if (s.indexOf('H5') >= 0) return 58;
+    return 0;
+  }
   function tankCapacityL(series) {
     var s = String(series || '').toUpperCase().replace(/\s+/g, '');
     if (!s) return 0;
@@ -2591,6 +2612,16 @@
     }
     $('s-tire').textContent = avg == null ? '—' : avg.toFixed(1);
 
+    // 本地通知：低油量 / 胎压异常
+    if (pct != null && pct > 0 && pct < 15) {
+      hqNotifyOnce('lowfuel', '油量偏低', '当前油量 ' + (oilL != null ? Number(oilL).toFixed(1) + 'L' : Math.round(oil) + '%') + '（约 ' + pct + '%），请及时加油', 6 * 3600 * 1000);
+    }
+    if (tires.length === 4) {
+      var _tn = ['左前', '右前', '左后', '右后'], _bad = '';
+      for (var _ti = 0; _ti < 4; _ti++) if (tires[_ti] < 1.8 || tires[_ti] > 3.1) _bad += (_bad ? ' · ' : '') + _tn[_ti] + ' ' + tires[_ti].toFixed(1) + ' bar';
+      if (_bad) hqNotifyOnce('tpms', '胎压异常', _bad, 6 * 3600 * 1000);
+    }
+
     var ot = body.result && body.result.onlineTime;
     $('s-upd').textContent = ot ? ('车辆数据更新于 ' + fmtTime(ot)) : '刚刚同步';
 
@@ -2617,6 +2648,12 @@
       doorOpen: !!doorOpen, windowsOpen: !!winOpen, sunroofOpen: !!sunOpen,
       trunkOpen: !!trunkOpen, mirrorsFolded: !!S.mirrorFolded
     };
+    var _openParts = [];
+    if (doorOpen) _openParts.push('车门');
+    if (winOpen) _openParts.push('车窗');
+    if (sunOpen) _openParts.push('天窗');
+    if (trunkOpen) _openParts.push('后备箱');
+    if (_openParts.length) hqNotifyOnce('parts_open', '车辆未关好', '检测到' + _openParts.join('、') + '处于开启状态', 60 * 60 * 1000);
     if (S.car3d) S.car3d.setState(S.parts);
 
     // 车锁（V143/V173/V172/V174：0 为锁止，非 0 为解锁；任一车门开启也视为未锁）

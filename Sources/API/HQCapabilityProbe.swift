@@ -16,6 +16,16 @@ enum HQCapabilityProbe {
         let diag: String
     }
 
+    private static func preview(_ v: Any) -> String {
+        if let s = v as? String { return String(s.prefix(240)) }
+        if JSONSerialization.isValidJSONObject(v),
+           let d = try? JSONSerialization.data(withJSONObject: v, options: []),
+           let t = String(data: d, encoding: .utf8) {
+            return String(t.prefix(400))
+        }
+        return String(String(describing: v).prefix(120))
+    }
+
     static func scan(_ root: [String: Any]) -> Found {
         var found = Set<String>()
 
@@ -49,6 +59,11 @@ enum HQCapabilityProbe {
                 }
                 if let rel = first["vehAccRelVo"] as? [String: Any] {
                     diag += " | rel=" + rel.keys.sorted().joined(separator: ",")
+                }
+                for k in ["canControl", "useType", "platformType", "isInInterVeh", "isSaledCar", "defaultVehicle", "simVo"] {
+                    if let v = first[k] {
+                        diag += " | " + k + "=" + preview(v)
+                    }
                 }
             }
         }

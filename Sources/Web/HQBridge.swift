@@ -202,6 +202,13 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "control":
             handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3))
 
+        case "notify":
+            // 本地通知：args = [title, body, tag, cbId]
+            let cb = s(a, 3)
+            let tag = s(a, 2)
+            HQNotify.shared.post(id: tag.isEmpty ? "hq-default" : tag, title: s(a, 0), body: s(a, 1))
+            reply(cb, ["ok": true])
+
         case "officialCar":
             // 返回官方车图/车模探测结果：img(dataURL) / keys(字段名) / diag / url / glb(hqapp 缓存地址)
             let cb = s(a, 0)
