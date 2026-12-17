@@ -128,3 +128,16 @@
     background:rgba(255,255,255,.94) !important;
   }
 }
+
+/* ============================================================
+   iOS 安全区适配（灵动岛 / 刘海 / 底部 Home 指示条）
+   WKWebView 全屏 + viewport-fit=cover 下，页面需自行避让系统区域
+   ============================================================ */
+.app .top{ padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+.login{ padding-bottom: env(safe-area-inset-bottom, 0px); }
+.login-top{ padding-top: calc(64px + env(safe-area-inset-top, 0px)); }
+.sub-top{ padding-top: calc(16px + env(safe-area-inset-top, 0px)); }
+.dock{ bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+.sheet{ padding-bottom: calc(30px + env(safe-area-inset-bottom, 0px)); }
+.pad-b{ height: calc(118px + env(safe-area-inset-bottom, 0px)); }
+.toast{ bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }

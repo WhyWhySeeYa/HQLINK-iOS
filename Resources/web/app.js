@@ -2747,6 +2747,7 @@
       var mas = $('me-archive-sub'); if (mas) mas.textContent = plate !== '—' ? plate : '查看';
       if (vi.vin) {
         var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;
+        if (!S.vin) { S.vin = vi.vin; setTimeout(function () { refreshAll(false, true); }, 80); }
       }
       // 解析远控能力；仅在配置发生变化时重绘控件，避免刷新时闪烁
       var info = resolveCapabilities(vi);

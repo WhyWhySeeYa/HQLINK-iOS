@@ -228,7 +228,21 @@ final class HQApi {
 
     func vehicleInfo(completion: @escaping (HQResult) -> Void) {
         let url = HQConfig.host + "/fusionLayer/ownership/queryDefaultVinByUserId?aid=" + store.aid + "&token=" + store.token
-        run({ self.execute(self.makeRequest(url, auth: true, contentType: "application/json")) }, completion)
+        run({
+            let r = self.execute(self.makeRequest(url, auth: true, contentType: "application/json"))
+            // 自动学习本账号默认车辆的 VIN（后续 snapshot/location/control 等接口都依赖它）
+            if r.ok, let o = HQJson.object(r.body),
+               let data = o["data"] as? [String: Any],
+               let list = data["vehicleInfoVO"] as? [[String: Any]],
+               let first = list.first,
+               let vi = first["vehicleInfo"] as? [String: Any] {
+                let vin = HQJson.str(vi["vin"]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !vin.isEmpty && self.store.vin != vin {
+                    self.store.set("vin", vin)
+                }
+            }
+            return r
+        }, completion)
     }
 
     func driveSta(completion: @escaping (HQResult) -> Void) {

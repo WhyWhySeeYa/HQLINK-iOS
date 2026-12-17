@@ -43,6 +43,8 @@ patch("app.js", [
      "  async function openSyncSheet() {\n    var code = '';\n    try { code = await call('exportSession') || ''; } catch (e) {}"),
     ("      var b64 = N.makeQr ? N.makeQr(code) : '';",
      "      var b64 = await call('makeQr', code) || '';"),
+    ("      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n      }",
+     "      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n        if (!S.vin) { S.vin = vi.vin; setTimeout(function () { refreshAll(false, true); }, 80); }\n      }"),
     ("  function applySyncCode() {\n    var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();\n    if (!v) { toast('请先粘贴同步码'); return; }\n    var r = null;\n    try { r = JSON.parse(N.importSession(v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }",
      "  async function applySyncCode() {\n    var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();\n    if (!v) { toast('请先粘贴同步码'); return; }\n    var r = null;\n    try { r = JSON.parse(await call('importSession', v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }"),
 ])
