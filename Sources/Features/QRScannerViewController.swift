@@ -60,8 +60,9 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
 
     override func viewWillDisappear(_ animated: Bool) {
         super.viewWillDisappear(animated)
-        sessionQueue.async { [session] in
-            if session.isRunning { session.stopRunning() }
+        let s = session
+        sessionQueue.async {
+            if s.isRunning { s.stopRunning() }
         }
     }
 
@@ -124,8 +125,9 @@ final class QRScannerViewController: UIViewController, AVCaptureMetadataOutputOb
         finished = true
         let cb = onFinish
         onFinish = nil
-        sessionQueue.async { [session] in
-            if session.isRunning { session.stopRunning() }
+        let s = session
+        sessionQueue.async {
+            if s.isRunning { s.stopRunning() }
         }
         dismiss(animated: true) { cb?(outcome) }
     }

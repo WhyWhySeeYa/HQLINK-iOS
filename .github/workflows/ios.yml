@@ -16,7 +16,7 @@ jobs:
       - name: Select newest Xcode
         run: |
           ls -d /Applications/Xcode*.app || true
-          DEV="$(ls -d /Applications/Xcode*.app | sort -V | tail -n 1)/Contents/Developer"
+          DEV="$(ls -d /Applications/Xcode*.app | tail -n 1)/Contents/Developer"
           sudo xcode-select -s "$DEV" || true
           xcodebuild -version
 
