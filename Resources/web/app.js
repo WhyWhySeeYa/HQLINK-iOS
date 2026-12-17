@@ -110,6 +110,25 @@
   /* 同一功能类别下的细分动作也要按车型裁剪：老款 H5 无座椅通风 / 急速温控 */
   var CAP_HIDDEN = [];
   try { CAP_HIDDEN = JSON.parse(localStorage.getItem('hqlink_cap_hidden') || '[]'); if (!Array.isArray(CAP_HIDDEN)) CAP_HIDDEN = []; } catch (e) { CAP_HIDDEN = []; }
+  var CAP_SIGNALS = {
+    LOCK: ['V143', 'V173', 'V172', 'V174'],
+    WINDOW: ['V145', 'V146', 'V147', 'V148'],
+    SUNROOF: ['V149'],
+    TRUNK: ['V002'],
+    AC_CONTROL: ['V046'],
+    ENGINE: ['P001', 'V399', 'V400', 'V059'],
+    HOSTSEAT_HEAT: ['V317'], VICESEAT_HEAT: ['V316'],
+    DRIVER_SEAT_VENTILATION: ['V573'], PASSENGER_SEAT_VENTILATION: ['V574'],
+    EXTERNAL_REARVIEW_MIRROR_HEATING: ['V504', 'V505']
+  };
+  function capSignalOk(t) {
+    var ks = S.snapKeys;
+    if (!ks || ks.length < 15) return true;
+    var need = CAP_SIGNALS[t];
+    if (!need) return true;
+    for (var i = 0; i < need.length; i++) if (ks.indexOf(need[i]) >= 0) return true;
+    return false;
+  }
   function capHideType(t, label) {
     if (!t) return;
     if (CAP_HIDDEN.indexOf(t) < 0) CAP_HIDDEN.push(t);
@@ -125,6 +144,7 @@
     var _cs = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;
     if (_cs) return _cs.indexOf(t) >= 0;
     if (CAP_HIDDEN.indexOf(t) >= 0) return false;
+    if (!capSignalOk(t)) return false;
     var isH5Old = String(info.series || '').toUpperCase().indexOf('H5') === 0 && info.year && info.year <= 2019;
     if (!isH5Old) return true;
     if (t === 'DRIVER_SEAT_VENTILATION' || t === 'PASSENGER_SEAT_VENTILATION') {
@@ -270,6 +290,7 @@
     var feats = info ? info.features : {};
     if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }
     var quick = quickFor(feats);
+    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });
     quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });
     var badge = info
       ? (info.matched ? ('已适配 ' + info.supported.length + ' 项') : '按基础配置适配')
@@ -294,6 +315,9 @@
     for (var c = 0; c < CTRL_CATALOG.length; c++) {
       var cat = CTRL_CATALOG[c];
       if (!feats[cat.key]) continue;
+      var _hasItem = false;
+      for (var _hi2 = 0; _hi2 < cat.items.length; _hi2++) if (itemSupported(cat.items[_hi2], info)) { _hasItem = true; break; }
+      if (!_hasItem) continue;
       var gi = groups.indexOf(cat.group);
       if (gi < 0) { groups.push(cat.group); }
     }
@@ -2585,6 +2609,9 @@
     try { body = JSON.parse(r.body); } catch (e) { $('s-upd').textContent = '数据解析失败'; return; }
     var map = (body.result && body.result.mapData) || {};
     S.snap = map;
+    S.snapKeys = Object.keys(map);
+    try { window.__HQ_SNAP_DIAG = 'body=' + Object.keys(body).join(',') + ' | result=' + Object.keys(body.result || {}).join(',') + ' | map(' + S.snapKeys.length + ')=' + S.snapKeys.join(','); } catch (e) {}
+    if (S.vehicle) { var _ci2 = resolveCapabilities(S.vehicle); var _k2 = _ci2.supported.join(',') + '|' + _ci2.label; if (_k2 !== S.capsKey) { S.capInfo = _ci2; S.capsKey = _k2; buildCtrl(); updateCtrlState(); } }
 
     var mile = numVal(map, 'V015');
     $('s-mile').textContent = mile == null ? '—' : fmtInt(Math.round(mile));
@@ -3442,6 +3469,7 @@
       (OFF_CAR.keys ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车辆字段：' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? '<br>图片候选：' + esc(OFF_CAR.diag) : '') + '</p>' : '') +
       (OFF_CAR.diag2 ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">接口字段：' + esc(OFF_CAR.diag2) + '</p>' : '') +
       (CAP_HIDDEN.length ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">已自动隐藏不支持功能：' + esc(CAP_HIDDEN.join(',')) + '</p>' : '') +
+      (window.__HQ_SNAP_DIAG ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车况字段：' + esc(window.__HQ_SNAP_DIAG) + '</p>' : '') +
       '<button class="btn ghost" id="about-close">关闭</button>');
     $('about-close').addEventListener('click', closeSheet);
   }
