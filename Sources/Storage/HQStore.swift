@@ -22,8 +22,14 @@ final class HQStore {
     var kcId: String { raw("kcId") }
     var phone: String { raw("phone") }
 
-    /// Android: prefs.getString("pin", "989608")
-    var pin: String { d.object(forKey: "pin") == nil ? "989608" : raw("pin") }
+    /// 控车「服务安全密码」（6 位，与官方「红旗智联」一致）。
+    /// 注意：上游 Android 的默认值 "989608" 是作者本人的 PIN（与 DEFAULT_VIN 一样遗留），不能沿用；
+    /// 未设置时返回空串，页面会引导用户输入自己的密码。
+    var pin: String {
+        guard let v = d.string(forKey: "pin") else { return "" }
+        if v == "989608" { return "" }   // 旧版本（≤0.0.0.21）遗留的默认值，视为未设置
+        return v
+    }
     func setPin(_ v: String) { put("pin", v) }
 
     /// 设备标识：Android 用 ANDROID_ID；iOS 生成 UUID 并持久化
