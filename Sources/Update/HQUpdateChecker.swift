@@ -79,7 +79,7 @@ enum HQUpdateChecker {
 
         let latest = versionNumbers(versionName)
         var current = versionNumbers(currentName)
-        if current.isEmpty { current = [0, 0, 0, curCode] }
+        if current.isEmpty { current = [0, 0, 0, currentCode] }
 
         let has = !versionName.isEmpty && !latest.isEmpty && compareVersions(latest, current) > 0
 
@@ -92,7 +92,7 @@ enum HQUpdateChecker {
         if has {
             let ipa = assets.first(where: { HQJson.str($0["name"]).lowercased().hasSuffix(".ipa") })
             let size = (ipa?["size"] as? NSNumber)?.int64Value ?? 0
-            o["versionCode"] = latest.last ?? curCode + 1
+            o["versionCode"] = latest.last ?? currentCode + 1
             o["versionName"] = versionName
             o["url"] = htmlURL.isEmpty ? HQConfig.iosReleasesURL : htmlURL
             o["size"] = size
