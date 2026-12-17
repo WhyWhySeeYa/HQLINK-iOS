@@ -6,6 +6,9 @@ on:
     tags: ['v*']
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: macos-15
@@ -72,3 +75,4 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: HongqiLINK-*-unsigned.ipa
+          generate_release_notes: true
