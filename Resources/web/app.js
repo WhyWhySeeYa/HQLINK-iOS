@@ -108,11 +108,23 @@
   }
 
   /* 同一功能类别下的细分动作也要按车型裁剪：老款 H5 无座椅通风 / 急速温控 */
+  var CAP_HIDDEN = [];
+  try { CAP_HIDDEN = JSON.parse(localStorage.getItem('hqlink_cap_hidden') || '[]'); if (!Array.isArray(CAP_HIDDEN)) CAP_HIDDEN = []; } catch (e) { CAP_HIDDEN = []; }
+  function capHideType(t, label) {
+    if (!t) return;
+    if (CAP_HIDDEN.indexOf(t) < 0) CAP_HIDDEN.push(t);
+    try { localStorage.setItem('hqlink_cap_hidden', JSON.stringify(CAP_HIDDEN)); } catch (e) {}
+    S.capsKey = '';
+    if (S.vehicle) S.capInfo = resolveCapabilities(S.vehicle);
+    buildCtrl();
+    updateCtrlState();
+  }
   function itemSupported(it, info) {
     if (!info) return true;
     var t = it && it.type;
     var _cs = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;
     if (_cs) return _cs.indexOf(t) >= 0;
+    if (CAP_HIDDEN.indexOf(t) >= 0) return false;
     var isH5Old = String(info.series || '').toUpperCase().indexOf('H5') === 0 && info.year && info.year <= 2019;
     if (!isH5Old) return true;
     if (t === 'DRIVER_SEAT_VENTILATION' || t === 'PASSENGER_SEAT_VENTILATION') {
@@ -202,6 +214,18 @@
       }
       matched = true;
       ruleName = '官方数据（' + _caps.length + ' 项）';
+    }
+    if (CAP_HIDDEN.length) {
+      for (var _hi = 0; _hi < CTRL_CATALOG.length; _hi++) {
+        var _hc = CTRL_CATALOG[_hi], _any = false;
+        for (var _hj = 0; _hj < _hc.items.length; _hj++) if (CAP_HIDDEN.indexOf(_hc.items[_hj].type) < 0) { _any = true; break; }
+        if (!_any) delete feats[_hc.key];
+      }
+      supported = []; hidden = [];
+      for (var _hk = 0; _hk < CTRL_CATALOG.length; _hk++) {
+        var _hc2 = CTRL_CATALOG[_hk];
+        if (feats[_hc2.key]) supported.push(_hc2.key); else hidden.push(_hc2.key);
+      }
     }
     var label = rawSeries || '红旗';
     if (year) label += ' · ' + year + '年型';
@@ -2549,17 +2573,6 @@
     if (s.indexOf('H5') >= 0) return 58;
     return 0;
   }
-  function tankCapacityL(series) {
-    var s = String(series || '').toUpperCase().replace(/\s+/g, '');
-    if (!s) return 0;
-    if (s.indexOf('HS5') === 0) return 64;
-    if (s.indexOf('HS7') === 0) return 75;
-    if (s.indexOf('HS3') === 0) return 55;
-    if (s.indexOf('H9') === 0) return 80;
-    if (s.indexOf('H6') === 0) return 55;
-    if (s.indexOf('H5') === 0) return 58;
-    return 0;
-  }
   function applySnapshot(r) {
     if (!r || !r.ok) {
       $('s-upd').textContent = '同步失败：' + ((r && r.msg) || '请稍后重试');
@@ -2904,6 +2917,7 @@
   async function runControl(btn) {
     if (ctrlBusy) { toast('上一条指令执行中，请稍候…'); return; }
     var op = btn.dataset.op, type = btn.dataset.type, label = btn.dataset.label || '指令';
+    var _origType = type;
     // 单键开关：同一功能只保留一个按钮，已开启时再点即关闭，未开启时点击开启
     if (btn.dataset.toggle === '1') {
       if (ctrlActive(type)) {
@@ -2984,7 +2998,13 @@
       else toast('✓ ' + label + '：' + (res.msg || '指令已下发'));
       setTimeout(function () { refreshAll(false, true); }, 1200);
     } else {
-      toast('✗ ' + label + ' 失败：' + ((res && res.msg) || '请稍后重试'));
+      var _em = String((res && res.msg) || '');
+      if (/不支持|未开通|无此功能|没有该功能|功能暂未|无效的(op|操作|类型|指令)|未配备|该车型/i.test(_em)) {
+        capHideType(_origType, label);
+        toast('本车不支持「' + label + '」，已隐藏该功能');
+      } else {
+        toast('✗ ' + label + ' 失败：' + (_em || '请稍后重试'));
+      }
     }
   }
 
@@ -3421,6 +3441,7 @@
       '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +
       (OFF_CAR.keys ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车辆字段：' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? '<br>图片候选：' + esc(OFF_CAR.diag) : '') + '</p>' : '') +
       (OFF_CAR.diag2 ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">接口字段：' + esc(OFF_CAR.diag2) + '</p>' : '') +
+      (CAP_HIDDEN.length ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">已自动隐藏不支持功能：' + esc(CAP_HIDDEN.join(',')) + '</p>' : '') +
       '<button class="btn ghost" id="about-close">关闭</button>');
     $('about-close').addEventListener('click', closeSheet);
   }
