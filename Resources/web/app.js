@@ -723,12 +723,51 @@
     for (var i = 0; i < SOS_CATS.length; i++) if (SOS_CATS[i].key === key) return SOS_CATS[i];
     return SOS_CATS[0];
   }
+  var SOS_NEAR_KEY = '', SOS_NEAR = {}, SOS_NEAR_BUSY = {};
+  function sosCatSpots(cat) {
+    if (SOS_NEAR[cat.key] != null) return SOS_NEAR[cat.key];
+    if (SOS_NEAR_BUSY[cat.key]) return [];
+    return cat.spots;
+  }
+  function sosGuessInsSub(name) {
+    var m = [['人保', 'picc'], ['平安', 'pingan'], ['太保', 'cpic'], ['国寿', 'guoshou'], ['大地', 'dadi'], ['天安', 'tianan'], ['申能', 'tianan'], ['太平', 'taiping'], ['新华', 'xinhua'], ['中华', 'zhonghua'], ['阳光', 'yangguang'], ['华安', 'huaan']];
+    for (var i = 0; i < m.length; i++) if (String(name || '').indexOf(m[i][0]) >= 0) return m[i][1];
+    return 'other';
+  }
+  function sosNearbyRefresh() {
+    if (!N || !N.nearby) return;
+    var car = sosCar();
+    if (!car) return;
+    var key = car.lat.toFixed(2) + ',' + car.lng.toFixed(2);
+    if (key === SOS_NEAR_KEY) return;
+    SOS_NEAR_KEY = key; SOS_NEAR = {}; SOS_NEAR_BUSY = {};
+    for (var i = 0; i < SOS_CATS.length; i++) {
+      (function (cat) {
+        SOS_NEAR_BUSY[cat.key] = true;
+        call('nearby', cat.key, String(car.lat), String(car.lng)).then(function (r) {
+          SOS_NEAR_BUSY[cat.key] = false;
+          if (!r || !r.ok || !r.list) return;
+          var arr = [];
+          for (var j = 0; j < r.list.length; j++) {
+            var x = r.list[j];
+            var sp = { id: 'nb-' + cat.key + '-' + j, name: x.name || '', tag: x.tag || '', tel: x.tel || '', addr: x.addr || '', lat: x.lat, lng: x.lng };
+            if (cat.key === 'insurance') { sp.sub = sosGuessInsSub(sp.name); sp.kind = (sp.name.indexOf('人寿') >= 0 || sp.name.indexOf('寿险') >= 0) ? 'life' : 'auto'; }
+            arr.push(sp);
+          }
+          SOS_NEAR[cat.key] = arr;
+          if (cat.key === 'dealer' && arr.length && arr[0].tel) cat.hotline = arr[0].tel;
+          if (S.sosOpen) renderSosPage();
+        });
+      })(SOS_CATS[i]);
+    }
+  }
   function sosSpotList(cat) {
     var car = sosCar();
     var sub = cat.subcats ? (S.sosSub || 'all') : 'all';
     var arr = [];
-    for (var i = 0; i < cat.spots.length; i++) {
-      var sp = cat.spots[i];
+    var srcSpots = sosCatSpots(cat);
+    for (var i = 0; i < srcSpots.length; i++) {
+      var sp = srcSpots[i];
       if (cat.subcats && sub !== 'all' && sp.sub !== sub) continue;
       var roadKm = sosRoadKm(car, sp);
       var sKm = (car && sp.lat != null && sp.lng != null) ? sosDistKm(car, { lat: sp.lat, lng: sp.lng }) : null;
@@ -745,8 +784,9 @@
     if (!terms.length) return arr;
     for (var i = 0; i < SOS_CATS.length; i++) {
       var cat = SOS_CATS[i];
-      for (var j = 0; j < cat.spots.length; j++) {
-        var sp = cat.spots[j], sl = '';
+      var srcSpots = sosCatSpots(cat);
+      for (var j = 0; j < srcSpots.length; j++) {
+        var sp = srcSpots[j], sl = '';
         if (cat.subcats) for (var s = 0; s < cat.subcats.length; s++) if (cat.subcats[s].key === sp.sub) sl = cat.subcats[s].label;
         var kindLabel = sp.kind === 'life' ? '寿险' : (sp.kind === 'auto' ? '车险' : '');
         var hay = [cat.name, sp.name, sp.addr || '', sp.tel || '', sp.tag || '', sl, kindLabel].join(' ').toLowerCase();
@@ -873,7 +913,8 @@
         var curSub = S.sosSub || 'all', sh = '';
         for (var m = 0; m < cat.subcats.length; m++) {
           var sc = cat.subcats[m], cnt = 0;
-          for (var n = 0; n < cat.spots.length; n++) if (sc.key === 'all' || cat.spots[n].sub === sc.key) cnt++;
+          var srcSub = sosCatSpots(cat);
+          for (var n = 0; n < srcSub.length; n++) if (sc.key === 'all' || srcSub[n].sub === sc.key) cnt++;
           sh += '<button class="sos-subcat' + (curSub === sc.key ? ' on' : '') + '" data-sub="' + sc.key + '">' + esc(sc.label) + '<em>' + cnt + '</em></button>';
         }
         subEl.innerHTML = sh;
@@ -889,7 +930,7 @@
     }
     var h = '<div class="glass sos-hero">' +
       '<span class="sos-ic t-' + cat.tone + '"><svg class="ic"><use href="#' + cat.icon + '"/></svg></span>' +
-      '<div class="sos-hero-tt"><b>' + esc(cat.name) + '</b><span>' + (subLabel ? esc(subLabel) : esc(cat.sub)) + ' · 共 ' + arr.length + ' 处可选</span></div>' +
+      '<div class="sos-hero-tt"><b>' + esc(cat.name) + '</b><span>' + (subLabel ? esc(subLabel) : esc(cat.sub)) + ' · ' + (SOS_NEAR_BUSY[cat.key] ? '正在搜索附近…' : ('共 ' + arr.length + ' 处可选')) + '</span></div>' +
       '<button class="sos-call" data-tel="' + esc(hot) + '" data-label="' + esc(cat.name) + (subLabel ? esc(subLabel) : '') + ' ' + esc(hot) + '"><svg class="ic"><use href="#i-phone"/></svg><b>' + esc(hot) + '</b></button>' +
     '</div>';
     if (cat.note) h += '<div class="sos-note-t">' + esc(cat.note) + '</div>';
@@ -913,9 +954,11 @@
         '</div>' +
       '</div>';
     }
+    if (!arr.length) h += '<div class="glass sos-empty">' + (SOS_NEAR_BUSY[cat.key] ? '正在获取附近地点…' : '附近没有找到相关地点，可直接拨打上方电话或换个关键词搜索') + '</div>';
     list.innerHTML = h;
     updateSosAction(cat, sel);
     sosFetchRoutes(cat, sosCar());
+    sosNearbyRefresh();
   }
   function openSosPage() {
     S.sosOpen = true;
@@ -2468,6 +2511,17 @@
     return found ? on : null;
   }
 
+  function tankCapacityL(series) {
+    var s = String(series || '').toUpperCase().replace(/\s+/g, '');
+    if (!s) return 0;
+    if (s.indexOf('HS5') === 0) return 64;
+    if (s.indexOf('HS7') === 0) return 75;
+    if (s.indexOf('HS3') === 0) return 55;
+    if (s.indexOf('H9') === 0) return 80;
+    if (s.indexOf('H6') === 0) return 55;
+    if (s.indexOf('H5') === 0) return 58;
+    return 0;
+  }
   function applySnapshot(r) {
     if (!r || !r.ok) {
       $('s-upd').textContent = '同步失败：' + ((r && r.msg) || '请稍后重试');
@@ -2494,7 +2548,10 @@
       if (fuelCard) fuelCard.classList.remove('warn', 'low');
     } else {
       $('s-oil').textContent = oilL != null ? (Number(oilL).toFixed(1) + 'L') : (Math.round(oil) + '%');
-      var pct = oil == null ? null : Math.max(0, Math.min(100, Math.round(oil)));
+      var tankL = tankCapacityL(S.vehicle && S.vehicle.seriesName);
+      var pct = null;
+      if (oilL != null && tankL > 0) pct = Math.max(0, Math.min(100, Math.round(Number(oilL) / tankL * 100)));
+      else if (oil != null) pct = Math.max(0, Math.min(100, Math.round(oil)));
       if (oilPct) oilPct.textContent = (oilL != null && pct != null) ? (pct + '%') : '';
       if (oilFill) oilFill.style.width = (pct != null ? pct : 0) + '%';
       if (fuelCard) {
@@ -2721,6 +2778,28 @@
     });
   }
 
+  var OFF_CAR = { asked: false, img: '', keys: '', diag: '', applied: '' };
+  function applyOfficialCar(vi) {
+    var series = String((vi && vi.seriesName) || '');
+    var isH5 = series.toUpperCase().replace(/\s+/g, '').indexOf('H5') === 0;
+    function applyImg() {
+      var imgEl = $('car-static');
+      if (!imgEl || isH5 || !OFF_CAR.img) return;
+      if (OFF_CAR.applied === OFF_CAR.img) return;
+      OFF_CAR.applied = OFF_CAR.img;
+      imgEl.src = OFF_CAR.img;
+    }
+    applyImg();
+    if (OFF_CAR.asked || !N || !N.officialCar) return;
+    OFF_CAR.asked = true;
+    call('officialCar').then(function (r) {
+      if (!r) return;
+      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';
+      if (r.img) OFF_CAR.img = r.img;
+      if (r.glb) { window.__HQ_GLB_URL = r.glb; }
+      applyImg();
+    });
+  }
   function applyVehicle(r) {
     if (!r || !r.ok) return;
     try {
@@ -2728,6 +2807,7 @@
       if (!vo.length) return;
       var v = vo[0], vi = v.vehicleInfo || {}, rel = v.vehAccRelVo || {};
       S.vehicle = vi;
+      applyOfficialCar(vi);
       var brand = vi.brandName || '红旗';
       var series = vi.seriesName || '';
       var year = vi.modelYear || '';
@@ -3281,6 +3361,7 @@
       '<p>版本 v' + esc(S.version) + ' · 独立客户端</p>' +
       '<p>应用直连红旗官方网关，使用您本人的红旗智联账号登录，不经过任何第三方服务器。</p>' +
       '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +
+      (OFF_CAR.keys ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车辆字段：' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? '<br>图片候选：' + esc(OFF_CAR.diag) : '') + '</p>' : '') +
       '<button class="btn ghost" id="about-close">关闭</button>');
     $('about-close').addEventListener('click', closeSheet);
   }

@@ -478,7 +478,7 @@
 
       if (!T.GLTFLoader) { try { console.log('JSERR no GLTFLoader'); } catch (_) {} return; }
       var loader = new T.GLTFLoader();
-      loader.load('hqapp://local/h5.glb', function (gltf) {
+      loader.load(window.__HQ_GLB_URL || 'hqapp://local/h5.glb', function (gltf) {
         var root = gltf.scene;
         root.updateMatrixWorld(true);
         var box = new T.Box3().setFromObject(root);

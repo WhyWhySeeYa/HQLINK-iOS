@@ -31,7 +31,7 @@ def patch(fn, pairs):
 
 
 patch("car3d.js", [
-    ("loader.load('https://hqlink.local/glb/h5.glb'", "loader.load('hqapp://local/h5.glb'"),
+    ("'https://hqlink.local/glb/h5.glb'", "'hqapp://local/h5.glb'"),
 ])
 
 patch("app.js", [
@@ -76,3 +76,37 @@ if new not in s:
     print("index.html: ios-glass.css linked")
 else:
     print("index.html: ios-glass.css already linked")
+
+# ---- iOS 补丁（v0.0.0.23）：油量百分比校正 + 紧急呼救按当前位置搜索附近地点 ----
+patch("app.js", [
+    # 油量：V176 在 HS5 等车型上不是油量百分比 —— 有升数(V054)时按油箱容积折算
+    ("  function applySnapshot(r) {\n    if (!r || !r.ok) {",
+     "  function tankCapacityL(series) {\n    var s = String(series || '').toUpperCase().replace(/\\s+/g, '');\n    if (!s) return 0;\n    if (s.indexOf('HS5') === 0) return 64;\n    if (s.indexOf('HS7') === 0) return 75;\n    if (s.indexOf('HS3') === 0) return 55;\n    if (s.indexOf('H9') === 0) return 80;\n    if (s.indexOf('H6') === 0) return 55;\n    if (s.indexOf('H5') === 0) return 58;\n    return 0;\n  }\n  function applySnapshot(r) {\n    if (!r || !r.ok) {"),
+    ("      $('s-oil').textContent = oilL != null ? (Number(oilL).toFixed(1) + 'L') : (Math.round(oil) + '%');\n      var pct = oil == null ? null : Math.max(0, Math.min(100, Math.round(oil)));\n      if (oilPct) oilPct.textContent = (oilL != null && pct != null) ? (pct + '%') : '';",
+     "      $('s-oil').textContent = oilL != null ? (Number(oilL).toFixed(1) + 'L') : (Math.round(oil) + '%');\n      var tankL = tankCapacityL(S.vehicle && S.vehicle.seriesName);\n      var pct = null;\n      if (oilL != null && tankL > 0) pct = Math.max(0, Math.min(100, Math.round(Number(oilL) / tankL * 100)));\n      else if (oil != null) pct = Math.max(0, Math.min(100, Math.round(oil)));\n      if (oilPct) oilPct.textContent = (oilL != null && pct != null) ? (pct + '%') : '';"),
+    # 紧急呼救：附近地点动态搜索（原生 nearby 桥 → MapKit）
+    ("  function sosSpotList(cat) {\n    var car = sosCar();\n    var sub = cat.subcats ? (S.sosSub || 'all') : 'all';\n    var arr = [];\n    for (var i = 0; i < cat.spots.length; i++) {\n      var sp = cat.spots[i];",
+     "  var SOS_NEAR_KEY = '', SOS_NEAR = {}, SOS_NEAR_BUSY = {};\n  function sosCatSpots(cat) {\n    if (SOS_NEAR[cat.key] != null) return SOS_NEAR[cat.key];\n    if (SOS_NEAR_BUSY[cat.key]) return [];\n    return cat.spots;\n  }\n  function sosGuessInsSub(name) {\n    var m = [['人保', 'picc'], ['平安', 'pingan'], ['太保', 'cpic'], ['国寿', 'guoshou'], ['大地', 'dadi'], ['天安', 'tianan'], ['申能', 'tianan'], ['太平', 'taiping'], ['新华', 'xinhua'], ['中华', 'zhonghua'], ['阳光', 'yangguang'], ['华安', 'huaan']];\n    for (var i = 0; i < m.length; i++) if (String(name || '').indexOf(m[i][0]) >= 0) return m[i][1];\n    return 'other';\n  }\n  function sosNearbyRefresh() {\n    if (!N || !N.nearby) return;\n    var car = sosCar();\n    if (!car) return;\n    var key = car.lat.toFixed(2) + ',' + car.lng.toFixed(2);\n    if (key === SOS_NEAR_KEY) return;\n    SOS_NEAR_KEY = key; SOS_NEAR = {}; SOS_NEAR_BUSY = {};\n    for (var i = 0; i < SOS_CATS.length; i++) {\n      (function (cat) {\n        SOS_NEAR_BUSY[cat.key] = true;\n        call('nearby', cat.key, String(car.lat), String(car.lng)).then(function (r) {\n          SOS_NEAR_BUSY[cat.key] = false;\n          if (!r || !r.ok || !r.list) return;\n          var arr = [];\n          for (var j = 0; j < r.list.length; j++) {\n            var x = r.list[j];\n            var sp = { id: 'nb-' + cat.key + '-' + j, name: x.name || '', tag: x.tag || '', tel: x.tel || '', addr: x.addr || '', lat: x.lat, lng: x.lng };\n            if (cat.key === 'insurance') { sp.sub = sosGuessInsSub(sp.name); sp.kind = (sp.name.indexOf('人寿') >= 0 || sp.name.indexOf('寿险') >= 0) ? 'life' : 'auto'; }\n            arr.push(sp);\n          }\n          SOS_NEAR[cat.key] = arr;\n          if (cat.key === 'dealer' && arr.length && arr[0].tel) cat.hotline = arr[0].tel;\n          if (S.sosOpen) renderSosPage();\n        });\n      })(SOS_CATS[i]);\n    }\n  }\n  function sosSpotList(cat) {\n    var car = sosCar();\n    var sub = cat.subcats ? (S.sosSub || 'all') : 'all';\n    var arr = [];\n    var srcSpots = sosCatSpots(cat);\n    for (var i = 0; i < srcSpots.length; i++) {\n      var sp = srcSpots[i];"),
+    ("      for (var j = 0; j < cat.spots.length; j++) {\n        var sp = cat.spots[j], sl = '';",
+     "      var srcSpots = sosCatSpots(cat);\n      for (var j = 0; j < srcSpots.length; j++) {\n        var sp = srcSpots[j], sl = '';"),
+    ("          for (var n = 0; n < cat.spots.length; n++) if (sc.key === 'all' || cat.spots[n].sub === sc.key) cnt++;",
+     "          var srcSub = sosCatSpots(cat);\n          for (var n = 0; n < srcSub.length; n++) if (sc.key === 'all' || srcSub[n].sub === sc.key) cnt++;"),
+    ("'</b><span>' + (subLabel ? esc(subLabel) : esc(cat.sub)) + ' · 共 ' + arr.length + ' 处可选</span></div>' +",
+     "'</b><span>' + (subLabel ? esc(subLabel) : esc(cat.sub)) + ' · ' + (SOS_NEAR_BUSY[cat.key] ? '正在搜索附近…' : ('共 ' + arr.length + ' 处可选')) + '</span></div>' +"),
+    ("        '</div>' +\n      '</div>';\n    }\n    list.innerHTML = h;\n    updateSosAction(cat, sel);\n    sosFetchRoutes(cat, sosCar());\n  }\n  function openSosPage() {",
+     "        '</div>' +\n      '</div>';\n    }\n    if (!arr.length) h += '<div class=\"glass sos-empty\">' + (SOS_NEAR_BUSY[cat.key] ? '正在获取附近地点…' : '附近没有找到相关地点，可直接拨打上方电话或换个关键词搜索') + '</div>';\n    list.innerHTML = h;\n    updateSosAction(cat, sel);\n    sosFetchRoutes(cat, sosCar());\n    sosNearbyRefresh();\n  }\n  function openSosPage() {"),
+])
+
+# ---- iOS 补丁（v0.0.0.23）：官方车图/车模自动探测（按登录账号的车型） ----
+patch("car3d.js", [
+    ("      loader.load('hqapp://local/h5.glb', function (gltf) {",
+     "      loader.load(window.__HQ_GLB_URL || 'hqapp://local/h5.glb', function (gltf) {"),
+])
+patch("app.js", [
+    ("  function applyVehicle(r) {\n    if (!r || !r.ok) return;",
+     "  var OFF_CAR = { asked: false, img: '', keys: '', diag: '', applied: '' };\n  function applyOfficialCar(vi) {\n    var series = String((vi && vi.seriesName) || '');\n    var isH5 = series.toUpperCase().replace(/\\s+/g, '').indexOf('H5') === 0;\n    function applyImg() {\n      var imgEl = $('car-static');\n      if (!imgEl || isH5 || !OFF_CAR.img) return;\n      if (OFF_CAR.applied === OFF_CAR.img) return;\n      OFF_CAR.applied = OFF_CAR.img;\n      imgEl.src = OFF_CAR.img;\n    }\n    applyImg();\n    if (OFF_CAR.asked || !N || !N.officialCar) return;\n    OFF_CAR.asked = true;\n    call('officialCar').then(function (r) {\n      if (!r) return;\n      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      applyImg();\n    });\n  }\n  function applyVehicle(r) {\n    if (!r || !r.ok) return;"),
+    ("      S.vehicle = vi;\n      var brand = vi.brandName || '红旗';",
+     "      S.vehicle = vi;\n      applyOfficialCar(vi);\n      var brand = vi.brandName || '红旗';"),
+    ("      '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +\n      '<button class=\"btn ghost\" id=\"about-close\">关闭</button>');",
+     "      '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +\n      (OFF_CAR.keys ? '<p style=\"font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all\">车辆字段：' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? '<br>图片候选：' + esc(OFF_CAR.diag) : '') + '</p>' : '') +\n      '<button class=\"btn ghost\" id=\"about-close\">关闭</button>');"),
+])

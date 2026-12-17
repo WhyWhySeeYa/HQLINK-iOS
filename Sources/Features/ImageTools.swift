@@ -35,6 +35,22 @@ enum ImageTools {
         }
     }
 
+    /// 保留透明通道的缩小（官方车图 PNG 常用透明底棚拍）
+    static func scaledDownAlpha(_ image: UIImage, maxSide: CGFloat) -> UIImage {
+        let w = image.size.width
+        let h = image.size.height
+        let m = max(w, h)
+        if m <= maxSide || m <= 0 { return image }
+        let s = maxSide / m
+        let target = CGSize(width: floor(w * s), height: floor(h * s))
+        let fmt = UIGraphicsImageRendererFormat()
+        fmt.scale = 1
+        fmt.opaque = false
+        return UIGraphicsImageRenderer(size: target, format: fmt).image { _ in
+            image.draw(in: CGRect(origin: .zero, size: target))
+        }
+    }
+
     /// 统一方向（EXIF）后返回像素尺寸的 CGImage
     private static func normalized(_ image: UIImage) -> CGImage? {
         if image.imageOrientation == .up, let cg = image.cgImage { return cg }

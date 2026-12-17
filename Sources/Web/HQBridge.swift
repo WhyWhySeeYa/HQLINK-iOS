@@ -202,6 +202,35 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "control":
             handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3))
 
+        case "officialCar":
+            // 返回官方车图/车模探测结果：img(dataURL) / keys(字段名) / diag / url / glb(hqapp 缓存地址)
+            let cb = s(a, 0)
+            var o: [String: Any] = [
+                "ok": true,
+                "img": store.string("officialCarImgData"),
+                "keys": store.string("vehInfoKeys"),
+                "diag": store.string("vehDiag"),
+                "url": store.string("officialCarImgUrl")
+            ]
+            if store.string("officialCarGlbLocal") == "1" && !store.string("officialCarGlbUrl").isEmpty {
+                o["glb"] = "hqapp://local/_cache/model.glb"
+            }
+            reply(cb, o)
+
+        case "nearby":
+            // 紧急呼救附近地点：args = [category, lat, lng, cbId]
+            let cb = s(a, 3)
+            let cat = s(a, 0)
+            let lat = Double(s(a, 1))
+            let lng = Double(s(a, 2))
+            if lat == nil || lng == nil {
+                reply(cb, ["ok": false, "list": [Any]()])
+                return
+            }
+            HQNearby.search(category: cat, lat: lat!, lng: lng!) { [weak self] list in
+                self?.reply(cb, ["ok": true, "list": list])
+            }
+
         default:
             break
         }

@@ -21,6 +21,20 @@ final class HQLocalSchemeHandler: NSObject, WKURLSchemeHandler {
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
         let rel = String(path.drop(while: { $0 == "/" }))
+        if rel == "_cache/model.glb" {
+            if let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
+                let f = dir.appendingPathComponent("hq/model.glb")
+                if let data = try? Data(contentsOf: f), !data.isEmpty {
+                    let response = URLResponse(url: url, mimeType: "model/gltf-binary", expectedContentLength: data.count, textEncodingName: nil)
+                    urlSchemeTask.didReceive(response)
+                    urlSchemeTask.didReceive(data)
+                    urlSchemeTask.didFinish()
+                    return
+                }
+            }
+            urlSchemeTask.didFailWithError(NSError(domain: "hqapp", code: 404, userInfo: nil))
+            return
+        }
         let fileURL = webRoot.appendingPathComponent(rel).standardizedFileURL
         guard fileURL.path.hasPrefix(webRoot.path + "/") else {
             urlSchemeTask.didFailWithError(NSError(domain: "hqapp", code: 403, userInfo: nil))
