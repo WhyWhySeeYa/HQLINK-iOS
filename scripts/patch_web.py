@@ -17,8 +17,10 @@ def patch(fn, pairs):
     with open(p, encoding="utf-8") as f:
         s = f.read()
     changed = 0
-    for old, new in pairs:
-        if new in s:
+    for pair in pairs:
+        old, new = pair[0], pair[1]
+        marker = pair[2] if len(pair) > 2 else new
+        if marker in s:
             continue  # already patched
         if s.count(old) != 1:
             raise SystemExit(f"patch failed: {fn}: count={s.count(old)} for {old[:70]!r}")
@@ -104,9 +106,19 @@ patch("car3d.js", [
 ])
 patch("app.js", [
     ("  function applyVehicle(r) {\n    if (!r || !r.ok) return;",
-     "  var OFF_CAR = { asked: false, img: '', keys: '', diag: '', applied: '' };\n  function applyOfficialCar(vi) {\n    var series = String((vi && vi.seriesName) || '');\n    var isH5 = series.toUpperCase().replace(/\\s+/g, '').indexOf('H5') === 0;\n    function applyImg() {\n      var imgEl = $('car-static');\n      if (!imgEl || isH5 || !OFF_CAR.img) return;\n      if (OFF_CAR.applied === OFF_CAR.img) return;\n      OFF_CAR.applied = OFF_CAR.img;\n      imgEl.src = OFF_CAR.img;\n    }\n    applyImg();\n    if (OFF_CAR.asked || !N || !N.officialCar) return;\n    OFF_CAR.asked = true;\n    call('officialCar').then(function (r) {\n      if (!r) return;\n      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      applyImg();\n    });\n  }\n  function applyVehicle(r) {\n    if (!r || !r.ok) return;"),
+     "  var OFF_CAR = { asked: false, img: '', keys: '', diag: '', applied: '' };\n  function applyOfficialCar(vi) {\n    var series = String((vi && vi.seriesName) || '');\n    var isH5 = series.toUpperCase().replace(/\\s+/g, '').indexOf('H5') === 0;\n    function applyImg() {\n      var imgEl = $('car-static');\n      if (!imgEl || isH5 || !OFF_CAR.img) return;\n      if (OFF_CAR.applied === OFF_CAR.img) return;\n      OFF_CAR.applied = OFF_CAR.img;\n      imgEl.src = OFF_CAR.img;\n    }\n    applyImg();\n    if (OFF_CAR.asked || !N || !N.officialCar) return;\n    OFF_CAR.asked = true;\n    call('officialCar').then(function (r) {\n      if (!r) return;\n      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      applyImg();\n    });\n  }\n  function applyVehicle(r) {\n    if (!r || !r.ok) return;", "function applyOfficialCar(vi)"),
     ("      S.vehicle = vi;\n      var brand = vi.brandName || '红旗';",
-     "      S.vehicle = vi;\n      applyOfficialCar(vi);\n      var brand = vi.brandName || '红旗';"),
-    ("      '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +\n      '<button class=\"btn ghost\" id=\"about-close\">关闭</button>');",
-     "      '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +\n      (OFF_CAR.keys ? '<p style=\"font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all\">车辆字段：' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? '<br>图片候选：' + esc(OFF_CAR.diag) : '') + '</p>' : '') +\n      '<button class=\"btn ghost\" id=\"about-close\">关闭</button>');"),
+     "      S.vehicle = vi;\n      applyOfficialCar(vi);\n      var brand = vi.brandName || '红旗';", "applyOfficialCar(vi);"),
+])
+
+# ---- iOS 补丁（v0.0.0.24）：按官方返回数据自动筛选远控功能 + 诊断信息 ----
+patch("app.js", [
+    ("  function itemSupported(it, info) {\n    if (!info) return true;\n    var t = it && it.type;",
+     "  function itemSupported(it, info) {\n    if (!info) return true;\n    var t = it && it.type;\n    var _cs = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;\n    if (_cs) return _cs.indexOf(t) >= 0;"),
+    ("    var supported = [], hidden = [];\n    for (var i = 0; i < CTRL_CATALOG.length; i++) {\n      var c = CTRL_CATALOG[i];\n      if (feats[c.key]) supported.push(c.key); else hidden.push(c.key);\n    }\n    var label = rawSeries || '红旗';",
+     "    var supported = [], hidden = [];\n    for (var i = 0; i < CTRL_CATALOG.length; i++) {\n      var c = CTRL_CATALOG[i];\n      if (feats[c.key]) supported.push(c.key); else hidden.push(c.key);\n    }\n    var _caps = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;\n    if (_caps) {\n      for (var _ci = 0; _ci < CTRL_CATALOG.length; _ci++) {\n        var _c = CTRL_CATALOG[_ci], _ok = false;\n        for (var _ii = 0; _ii < _c.items.length; _ii++) if (_caps.indexOf(_c.items[_ii].type) >= 0) { _ok = true; break; }\n        if (_ok) feats[_c.key] = true; else delete feats[_c.key];\n      }\n      supported = []; hidden = [];\n      for (var _cj = 0; _cj < CTRL_CATALOG.length; _cj++) {\n        var _c2 = CTRL_CATALOG[_cj];\n        if (feats[_c2.key]) supported.push(_c2.key); else hidden.push(_c2.key);\n      }\n      matched = true;\n      ruleName = '官方数据（' + _caps.length + ' 项）';\n    }\n    var label = rawSeries || '红旗';"),
+    ("      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      applyImg();",
+     "      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || ''; OFF_CAR.diag2 = r.diag2 || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      if (r.capTypes) {\n        window.HQ_CAP_TYPES = String(r.capTypes).split(',');\n        if (S.vehicle) { S.capInfo = resolveCapabilities(S.vehicle); S.capsKey = ''; buildCtrl(); updateCtrlState(); }\n      }\n      applyImg();"),
+    ('      \'<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>\' +\n      \'<button class="btn ghost" id="about-close">关闭</button>\');',
+     '      \'<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>\' +\n      (OFF_CAR.keys ? \'<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车辆字段：\' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? \'<br>图片候选：\' + esc(OFF_CAR.diag) : \'\') + \'</p>\' : \'\') +\n      (OFF_CAR.diag2 ? \'<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">接口字段：\' + esc(OFF_CAR.diag2) + \'</p>\' : \'\') +\n      \'<button class="btn ghost" id="about-close">关闭</button>\');'),
 ])

@@ -240,6 +240,12 @@ final class HQApi {
                 if !vin.isEmpty && self.store.vin != vin {
                     self.store.set("vin", vin)
                 }
+                // 从官方车辆详情响应里自动探测本车支持的远控功能（以服务端数据为准）
+                let probe = HQCapabilityProbe.scan(o)
+                if !probe.diag.isEmpty { self.store.set("vehDiag2", probe.diag) }
+                if probe.types.count >= 2 {
+                    self.store.set("capTypes", probe.types.joined(separator: ","))
+                }
                 // 探测官方车图 / 3D 车模 URL（字段名未知，按值特征扫描）
                 let found = HQOfficialCar.scan(vi: vi, full: first)
                 if !found.keys.isEmpty { self.store.set("vehInfoKeys", found.keys) }

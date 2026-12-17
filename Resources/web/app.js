@@ -111,6 +111,8 @@
   function itemSupported(it, info) {
     if (!info) return true;
     var t = it && it.type;
+    var _cs = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;
+    if (_cs) return _cs.indexOf(t) >= 0;
     var isH5Old = String(info.series || '').toUpperCase().indexOf('H5') === 0 && info.year && info.year <= 2019;
     if (!isH5Old) return true;
     if (t === 'DRIVER_SEAT_VENTILATION' || t === 'PASSENGER_SEAT_VENTILATION') {
@@ -185,6 +187,21 @@
     for (var i = 0; i < CTRL_CATALOG.length; i++) {
       var c = CTRL_CATALOG[i];
       if (feats[c.key]) supported.push(c.key); else hidden.push(c.key);
+    }
+    var _caps = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;
+    if (_caps) {
+      for (var _ci = 0; _ci < CTRL_CATALOG.length; _ci++) {
+        var _c = CTRL_CATALOG[_ci], _ok = false;
+        for (var _ii = 0; _ii < _c.items.length; _ii++) if (_caps.indexOf(_c.items[_ii].type) >= 0) { _ok = true; break; }
+        if (_ok) feats[_c.key] = true; else delete feats[_c.key];
+      }
+      supported = []; hidden = [];
+      for (var _cj = 0; _cj < CTRL_CATALOG.length; _cj++) {
+        var _c2 = CTRL_CATALOG[_cj];
+        if (feats[_c2.key]) supported.push(_c2.key); else hidden.push(_c2.key);
+      }
+      matched = true;
+      ruleName = '官方数据（' + _caps.length + ' 项）';
     }
     var label = rawSeries || '红旗';
     if (year) label += ' · ' + year + '年型';
@@ -2794,9 +2811,13 @@
     OFF_CAR.asked = true;
     call('officialCar').then(function (r) {
       if (!r) return;
-      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';
+      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || ''; OFF_CAR.diag2 = r.diag2 || '';
       if (r.img) OFF_CAR.img = r.img;
       if (r.glb) { window.__HQ_GLB_URL = r.glb; }
+      if (r.capTypes) {
+        window.HQ_CAP_TYPES = String(r.capTypes).split(',');
+        if (S.vehicle) { S.capInfo = resolveCapabilities(S.vehicle); S.capsKey = ''; buildCtrl(); updateCtrlState(); }
+      }
       applyImg();
     });
   }
@@ -3362,6 +3383,7 @@
       '<p>应用直连红旗官方网关，使用您本人的红旗智联账号登录，不经过任何第三方服务器。</p>' +
       '<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>' +
       (OFF_CAR.keys ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车辆字段：' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? '<br>图片候选：' + esc(OFF_CAR.diag) : '') + '</p>' : '') +
+      (OFF_CAR.diag2 ? '<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">接口字段：' + esc(OFF_CAR.diag2) + '</p>' : '') +
       '<button class="btn ghost" id="about-close">关闭</button>');
     $('about-close').addEventListener('click', closeSheet);
   }

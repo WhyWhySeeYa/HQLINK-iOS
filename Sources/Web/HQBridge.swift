@@ -210,6 +210,8 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
                 "img": store.string("officialCarImgData"),
                 "keys": store.string("vehInfoKeys"),
                 "diag": store.string("vehDiag"),
+                "diag2": store.string("vehDiag2"),
+                "capTypes": store.string("capTypes"),
                 "url": store.string("officialCarImgUrl")
             ]
             if store.string("officialCarGlbLocal") == "1" && !store.string("officialCarGlbUrl").isEmpty {
@@ -317,6 +319,11 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         guard let o = HQJson.object(r.body), let d = o["data"] as? [String: Any] else {
             reply(cb, ["ok": false, "msg": "登录失败，请稍后重试"])
             return
+        }
+        // 登录响应也做一次远控能力探测（部分车型的能力数据在登录返回里）
+        let loginProbe = HQCapabilityProbe.scan(o)
+        if loginProbe.types.count >= 2 {
+            store.set("capTypes", loginProbe.types.joined(separator: ","))
         }
         let token = HQJson.str(d["token"])
         if token.isEmpty {
