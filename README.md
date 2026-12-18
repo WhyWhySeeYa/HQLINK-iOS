@@ -99,6 +99,11 @@ tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对
 - 空调类指令改用官方 `ca-ac-control/public/control/polling` 查询执行结果（失败时兼容 `ca-vehicle-control` 轮询），避免把空调指令误判为失败。
 - 所有控车错误提示附带错误码（`VEH.HMI.xxxx` 等）；空调两条路径都失败时会同时显示两条错误信息。
 
+
+### v0.0.0.41 修复
+
+- 空调设置增加第三种重试：官方 App 请求格式（source=user、isNeedVehStateOnResp、appId、multiOperationFlag、去除 tsp2 的 deviceId）走 `ca-vehicle-control`；空调失败提示会分别列出三种路径的错误，便于定位。
+
 ## 构建
 
 需要 macOS + Xcode 15/16 + XcodeGen（CI 用 `brew install xcodegen`）：

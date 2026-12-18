@@ -377,6 +377,33 @@ final class HQApi {
         }, completion)
     }
 
+    /// 官方 App 格式的常规控车请求（source=user、isNeedVehStateOnResp、appId、multiOperationFlag）
+    func controlOfficial(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {
+        run({
+            var ext: [String: Any] = [:]
+            if let e = HQJson.object(extJson) { ext = e }
+            var rawDevice = self.store.deviceId
+            if rawDevice.hasSuffix("tsp2") { rawDevice = String(rawDevice.dropLast(4)) }
+            var o: [String: Any] = [
+                "version": 1,
+                "deviceId": rawDevice,
+                "vin": self.store.vin,
+                "pin": HQCrypto.encPin(self.store.pin),
+                "source": "user",
+                "opType": opType,
+                "op": op,
+                "extendAttribute": ext,
+                "isNeedVehStateOnResp": true,
+                "appId": String(Int.random(in: 10000000...99999999))
+            ]
+            if ["AC_CONTROL", "AC_TEMPERATURE", "RAPID_HEATING", "RAPID_COOLING", "AIR_PURIFICATION", "NATURAL_VENTILATION"].contains(opType) {
+                o["multiOperationFlag"] = "true"
+            }
+            return self.execute(self.makeRequest(HQConfig.host + "/ca-vehicle-control/public/control/control?source=user",
+                                                 method: "POST", body: self.jsonBody(o), auth: true, contentType: "application/json"))
+        }, completion)
+    }
+
     /// 同步轮询（在后台线程调用）：查询控车指令执行结果。
     func pollSync(_ operationId: String) -> HQResult {
         let url = HQConfig.host + "/ca-vehicle-control/public/control/polling?appId=&operationid=" + operationId

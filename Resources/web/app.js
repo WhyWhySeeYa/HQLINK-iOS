@@ -3579,13 +3579,17 @@
     var r = await call('controlAir', op, type, json);
     if (r && r.expired) return r;
     if (r && r.ok) return r;
-    // 官方空调接口被车端拒绝时，回退到与车锁/启动相同的控车路径再试一次
+    // 官方空调接口被车端拒绝时，依次回退到两种常规控车请求格式重试
     var r2 = await call('control', op, type, json);
     if (r2 && r2.expired) return r2;
     if (r2 && r2.ok) return r2;
+    var r3 = await call('controlOfficial', op, type, json);
+    if (r3 && r3.expired) return r3;
+    if (r3 && r3.ok) return r3;
     var m1 = (r && r.msg) || '空调接口失败';
     var m2 = (r2 && r2.msg) || '常规接口失败';
-    return { ok: false, expired: false, code: 0, body: '', msg: (m1 === m2 ? m1 : (m1 + '；回退：' + m2)) };
+    var m3 = (r3 && r3.msg) || '官方格式失败';
+    return { ok: false, expired: false, code: 0, body: '', msg: ('空调：' + m1 + '；常规：' + m2 + '；官方：' + m3) };
   }
   async function sendControlCmd(op, type, label) {
     if (type === 'AC_CONTROL') {
