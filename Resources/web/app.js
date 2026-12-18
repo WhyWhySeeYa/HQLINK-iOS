@@ -3574,62 +3574,36 @@
       localStorage.setItem('hqlink_climate_fan', String(CLIMATE.fan));
     } catch (e) {}
   }
-  function errTag(msg) {
-    var m = /(?:VEH|REMOTE|USER)\.[A-Za-z0-9.]+|user\.\d+/.exec(String(msg || ''));
-    if (m) return m[0];
-    var t = String(msg || '').trim();
-    return t ? t.slice(0, 8) : 'ERR';
-  }
+  function hqSleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
   async function callAirControl(op, type, ext) {
-    var json = JSON.stringify(ext || {});
-    var fails = [];
-    async function attempt(label, method, o, t, j) {
-      var r = await call(method, o, t, j);
-      if (r && r.expired) return { final: r };
-      if (r && r.ok) { r._via = label; return { ok: r }; }
-      fails.push(label + '(' + errTag(r && r.msg) + ')');
-      return null;
-    }
-    var a;
-    a = await attempt('模板', 'controlWidget', op, type, json);
-    if (a && a.final) return a.final; if (a) return a.ok;
-    a = await attempt('空调', 'controlAir', op, type, json);
-    if (a && a.final) return a.final; if (a) return a.ok;
-    a = await attempt('常规', 'control', op, type, json);
-    if (a && a.final) return a.final; if (a) return a.ok;
-    a = await attempt('官方', 'controlOfficial', op, type, json);
-    if (a && a.final) return a.final; if (a) return a.ok;
-    if (type === 'AC_CONTROL' && op === 'OPEN') {
+    if (type === 'AC_CONTROL') {
+      if (op === 'CLOSE') {
+        return await call('control', 'CLOSE', 'AC_CONTROL', JSON.stringify({ '20': '0' }));
+      }
       var wantT = ext && ext['22'] && ext['22'][1] != null ? String(ext['22'][1]) : String(CLIMATE.temp);
       var wantF = ext && ext['23'] && ext['23'][1] != null ? String(ext['23'][1]) : String(CLIMATE.fan);
-      a = await attempt('仅电源', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '20': '1' }));
-      if (a && a.final) return a.final;
-      if (a) {
-        var tempOk = false, fanOk = false, b;
-        b = await attempt('温度', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
-        if (b && b.final) return b.final; if (b) tempOk = true;
-        else {
-          b = await attempt('温度2', 'controlWidget', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
-          if (b && b.final) return b.final; if (b) tempOk = true;
-        }
-        b = await attempt('风量', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] }));
-        if (b && b.final) return b.final; if (b) fanOk = true;
-        else {
-          b = await attempt('风量2', 'controlWidget', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] }));
-          if (b && b.final) return b.final; if (b) fanOk = true;
-        }
-        a.ok.acNote = (tempOk && fanOk) ? '' : (tempOk ? 'temp' : (fanOk ? 'fan' : 'basic'));
-        return a.ok;
-      }
-      a = await attempt('空参', 'control', 'OPEN', 'AC_CONTROL', '{}');
-      if (a && a.final) return a.final; if (a) { a.ok.acNote = 'basic'; return a.ok; }
-      var rapid = JSON.stringify({ '20': '1', '22': ['1', 'T14'], '23': ['1', '3'], '29': ['1', '15'] });
-      a = await attempt('速热', 'control', 'OPEN', 'RAPID_HEATING', rapid);
-      if (a && a.final) return a.final; if (a) { a.ok.acNote = 'rapid'; return a.ok; }
-      a = await attempt('速热2', 'controlAir', 'OPEN', 'RAPID_HEATING', rapid);
-      if (a && a.final) return a.final; if (a) { a.ok.acNote = 'rapid'; return a.ok; }
+      // 1) 先仅下发电源开启（实测 HS5 可用）
+      var rp = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '20': '1' }));
+      if (rp && rp.expired) return rp;
+      if (!rp || !rp.ok) return rp;
+      // 2) 单独下发温度
+      await hqSleep(1200);
+      var rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
+      if (rt && rt.expired) return rt;
+      if (rt && !rt.ok && /0021/.test(rt.msg || '')) { await hqSleep(2500); rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] })); }
+      // 3) 单独下发风量
+      await hqSleep(1000);
+      var rf = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] }));
+      if (rf && rf.expired) return rf;
+      if (rf && !rf.ok && /0021/.test(rf.msg || '')) { await hqSleep(2500); rf = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] })); }
+      var tempOk = !!(rt && rt.ok), fanOk = !!(rf && rf.ok);
+      rp.acNote = (tempOk && fanOk) ? '' : (tempOk ? 'temp' : (fanOk ? 'fan' : 'basic'));
+      return rp;
     }
-    return { ok: false, expired: false, code: 0, body: '', msg: fails.join(' ') };
+    if (type === 'RAPID_HEATING' || type === 'RAPID_COOLING') {
+      return await call('control', 'OPEN', type, JSON.stringify({ '20': '1', '22': ['1', 'T14'], '23': ['1', '3'], '29': ['1', '15'] }));
+    }
+    return await call('control', op, type, JSON.stringify(ext || {}));
   }
   async function sendControlCmd(op, type, label) {
     if (type === 'AC_CONTROL') {
@@ -3701,6 +3675,7 @@
         else acMsg = (r2 && r2.msg) || '请稍后重试';
       }
       if (needEng) {
+        if (needAc && acOk) await hqSleep(1200);
         toast(acOk ? '空调已开启，正在启动车辆…' : '一键启动：正在启动车辆…');
         var r1 = await call('control', 'OPEN', 'ENGINE', '{}');
         if (r1 && r1.expired) return handleExpired();
@@ -3778,7 +3753,7 @@
   }
   function oneKeyTapMain() {
     if (oneKeyBusy) return;
-    if (S.acOn || S.engineOn) oneKeyStop(false);
+    if (S.acOn) oneKeyStop(false);
     else oneKeyStart();
   }
   function oneKeyTapSec() {
