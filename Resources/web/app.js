@@ -3574,8 +3574,16 @@
       localStorage.setItem('hqlink_climate_fan', String(CLIMATE.fan));
     } catch (e) {}
   }
-  function callAirControl(op, type, ext) {
-    return call('controlAir', op, type, JSON.stringify(ext || {}));
+  async function callAirControl(op, type, ext) {
+    var json = JSON.stringify(ext || {});
+    var r = await call('controlAir', op, type, json);
+    if (r && r.expired) return r;
+    if (r && r.ok) return r;
+    // 官方空调接口被车端拒绝时，回退到与车锁/启动相同的控车路径再试一次
+    var r2 = await call('control', op, type, json);
+    if (r2 && r2.expired) return r2;
+    if (r2 && r2.ok) return r2;
+    return (r2 && r2.msg) ? r2 : r;
   }
   async function sendControlCmd(op, type, label) {
     if (type === 'AC_CONTROL') {

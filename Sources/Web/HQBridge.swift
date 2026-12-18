@@ -559,6 +559,9 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
                             var em = HQJson.str(res["errMessage"])
                             if em.isEmpty { em = HQJson.str(res["errorMessage"]) }
                             if em.isEmpty { em = "车辆执行失败" }
+                            var ec = HQJson.str(res["errCode"])
+                            if ec.isEmpty { ec = HQJson.str(res["errorCode"]) }
+                            if !ec.isEmpty { em = ec + " " + em }
                             DispatchQueue.main.async {
                                 strong.reply(cb, ["ok": false, "state": "FAILED", "msg": em])
                             }
