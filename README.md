@@ -36,21 +36,17 @@ iOS 不允许 App 应用内安装 IPA：App 的「检查更新」只认**本仓�
 （`api.github.com/repos/WhyWhySeeYa/HQLINK-iOS/releases/latest`，结果缓存 5 分钟；不再读取上游 Android 的更新清单），
 tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对应 Release 页面，请手动下载后用自签工具重签覆盖安装（不丢本地数据）。
 
-## UI：最新 Liquid Glass 玻璃设计
+## UI：Monolith Auto 全新驾驶舱
 
-- 界面沿用原项目的「液态玻璃 (Liquid Glass)」主题，并叠加一层 iOS 专用的 **Liquid Glass 增强层**
-  （`Resources/web/ios-glass.css`，index.html 在 style.css 后引入）：
-  更厚的半透明折射材质（`-webkit-backdrop-filter: blur() saturate() brightness()`，iOS 16 WebKit 可用）、
-  镜面高光边 / 底部内阴影、胶囊形主按钮、悬浮 Dock、玻璃表单字段与底部弹层。
-  同时适配 `prefers-reduced-transparency`（降低透明度时退化为不透明面板）。
-- 在 iOS 26 设备上以新版 Xcode（iOS 26 SDK）构建时，系统级控件（弹窗、选择器、权限框）也会自动采用
-  系统 Liquid Glass 外观；iOS 16 设备上则由上面的 WebView 玻璃层呈现视觉效果。
-- 构建脚本会自动选择 runner 上最新的 Xcode。
+`Resources/web/index.html` 与 `Resources/ui-rebuild.css` 从页面结构和交互布局重新设计，不再使用上一版的 Aurora Glass / Bento 视觉：
 
+- 顶部改为品牌识别 + 个性问候 + 独立车辆位置条；首页以石墨黑车辆主卡为视觉锚点，车辆图、车牌、在线状态和里程/油量/胎压集中在同一张仪表卡内。
+- 控车区改成实体控制面板：锁车/解锁作为车锁双键，其余已适配指令组成紧凑的矩形功能网格；「全部功能」移到模块标题行。
+- 实时车况改成两列状态面板，展示车锁、车门、车窗、天窗、后备箱和空调；异常状态使用橙色标记，运行状态用蓝色标记。
+- 驾驶数据、服务页、个人页、登录页、底部导航和弹层统一采用暖灰底色、白色实体卡片、石墨文字与红旗红强调色；移除首页依赖的磨砂玻璃、发光大圆钮和渐变悬浮 Dock。
+- 新界面保持现有 JS 桥、数据字段、控车事件委托和能力筛选逻辑；构建脚本从上游网页副本重新应用 HTML/JS/CSS 补丁，并验证可重复运行。
 
-### UI 2026 重新设计层
-
-`Resources/ui-2026.css`（在 `ios-glass.css` 之后加载）——「Aurora Glass」设计系统：重做顶部问候/位置胶囊、爱车卡片（大字号车牌、聚光展台、三宫格数据）、圆形控车按钮、深色「全部控制」钮、分区标题红条、驾驶数据卡片、悬浮 Dock、弹层与登录页的圆角/阴影/字阶；只覆盖视觉，不改 DOM 与逻辑。
+配色、版式在 393×852 iPhone 视口完成静态预览；`Resources/ui-rebuild.css` 是新版样式母本。`ios-glass.css` 仅继续提供安全区等兼容层，不再决定主界面的玻璃视觉。
 
 ## 构建
 

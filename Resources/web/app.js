@@ -300,20 +300,25 @@
   }
 
   function renderCarState() {
-    var el = $('carstate-row'); if (!el) return;
-    if (!S.loggedIn || !S.snap) { el.innerHTML = ''; return; }
-    var parts = S.parts || {};
-    var items = [];
-    items.push({ warn: !S.locked, icon: 'i-lock', text: S.locked ? '已锁车' : '未锁车' });
-    items.push({ warn: !!parts.windowsOpen, icon: 'i-window', text: parts.windowsOpen ? '车窗开启' : '车窗关闭' });
-    items.push({ warn: !!parts.sunroofOpen, icon: 'i-sunroof', text: parts.sunroofOpen ? '天窗开启' : '天窗关闭' });
-    items.push({ warn: !!parts.trunkOpen, icon: 'i-trunk', text: parts.trunkOpen ? '后备箱开启' : '后备箱关闭' });
-    items.push({ run: !!S.acOn, icon: 'i-ac', text: S.acOn ? '空调开启' : '空调关闭' });
-    if (S.engineOn) items.push({ run: true, icon: 'i-power', text: '引擎运行' });
+    var el = $('carstate-row'), card = $('vehicle-health');
+    if (!el) return;
+    var visible = !!(S.loggedIn && S.snap);
+    if (card) card.classList.toggle('hidden', !visible);
+    if (!visible) { el.innerHTML = ''; return; }
+    var p = S.parts || {};
+    var items = [
+      { label: '车锁', value: S.locked ? '已锁定' : '未锁定', icon: S.locked ? 'i-lock' : 'i-unlock', state: S.locked ? 'ok' : 'warn' },
+      { label: '车门', value: p.doorOpen ? '车门开启' : '车门关闭', icon: 'i-door', state: p.doorOpen ? 'warn' : 'ok' },
+      { label: '车窗', value: p.windowsOpen ? '车窗开启' : '车窗关闭', icon: 'i-window', state: p.windowsOpen ? 'warn' : 'ok' },
+      { label: '天窗', value: p.sunroofOpen ? '天窗开启' : '天窗关闭', icon: 'i-sunroof', state: p.sunroofOpen ? 'warn' : 'ok' },
+      { label: '后备箱', value: p.trunkOpen ? '后备箱开启' : '后备箱关闭', icon: 'i-trunk', state: p.trunkOpen ? 'warn' : 'ok' },
+      { label: '空调', value: S.acOn ? '空调运行中' : '空调已关闭', icon: 'i-ac', state: S.acOn ? 'run' : 'ok' }
+    ];
+    if (S.engineOn) items.push({ label: '动力系统', value: '引擎运行中', icon: 'i-power', state: 'run' });
     var h = '';
     for (var i = 0; i < items.length; i++) {
-      var it = items[i];
-      h += '<span class="cs-chip' + (it.warn ? ' warn' : (it.run ? ' run' : ' ok')) + '"><svg class="ic"><use href="#' + it.icon + '"/></svg>' + it.text + '</span>';
+      var x = items[i];
+      h += '<div class="state-item ' + x.state + '"><span class="state-icon"><svg class="ic"><use href="#' + x.icon + '"/></svg></span><span class="state-copy"><span class="state-label">' + esc(x.label) + '</span><b class="state-value">' + esc(x.value) + '</b></span><i class="state-dot"></i></div>';
     }
     el.innerHTML = h;
   }
@@ -321,34 +326,33 @@
     var info = S.capInfo;
     var feats = info ? info.features : {};
     if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }
-    var quick = quickFor(feats);
-    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });
-    var badge = info
-      ? (info.matched ? ('已适配 ' + info.supported.length + ' 项') : '按基础配置适配')
-      : '读取车型配置…';
-    var duo = quick.slice(0, 2), rest = quick.slice(2);
-    var h = '<div class="glass ctrl-card ctrl-v2">' +
-      '<div class="ctrl-head"><div class="ctrl-title">快捷控车</div>' +
-      '<button class="ctrl-hint cap-badge" data-cap="1"><svg class="ic"><use href="#i-check"/></svg><span>' + esc(badge) + '</span></button></div>';
-    if (duo.length) {
-      h += '<div class="ctrl-duo' + (duo.length === 1 ? ' one' : '') + '">';
-      for (var d = 0; d < duo.length; d++) {
-        var qd = duo[d];
-        h += '<button class="qbtn big-tile" data-op="' + qd.op + '" data-type="' + qd.type + '" data-label="' + esc(qd.label) + '"' + (qd.toggle ? ' data-toggle="1"' : '') + '>' +
-          '<svg class="ic"><use href="#' + qd.icon + '"/></svg><span>' + esc(qd.label) + '</span></button>';
+    var quick = quickFor(feats).filter(function (q) { return q.type && itemSupported(q, info); });
+    var locks = [], commands = [];
+    for (var i = 0; i < quick.length; i++) (quick[i].type === 'LOCK' ? locks : commands).push(quick[i]);
+    var badge = info ? (info.matched ? ('车型适配 ' + info.supported.length + ' 项') : '基础功能') : '读取车型配置…';
+    var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">REMOTE CONTROL</span><div class="control-title">快捷操作</div></div>' +
+      '<button class="cap-hint" data-cap="1" aria-label="查看车型适配">' + esc(badge) + '</button>' +
+      '<button class="allctrl-link" id="btn-allctrl" aria-label="打开全部控制">全部功能<svg class="ic"><use href="#i-chev"/></svg></button></div>';
+    if (locks.length) {
+      h += '<div class="lock-panel"><div class="lock-panel-head"><span class="lock-name"><svg class="ic"><use href="#i-shield"/></svg>车锁控制</span><span class="lock-detail">远程上锁 / 解锁</span></div><div class="lock-actions">';
+      for (var j = 0; j < locks.length; j++) {
+        var q = locks[j];
+        h += '<button class="qbtn lock-btn" data-op="' + q.op + '" data-type="' + q.type + '" data-label="' + esc(q.label) + '"><svg class="ic"><use href="#' + q.icon + '"/></svg><span>' + esc(q.label) + '</span></button>';
+      }
+      h += '</div></div>';
+    }
+    if (commands.length) {
+      h += '<div class="command-label"><b>常用功能</b><span>仅显示车辆支持项目</span></div><div class="control-grid">';
+      for (var k = 0; k < commands.length; k++) {
+        var c = commands[k];
+        h += '<button class="qbtn action-tile" data-op="' + c.op + '" data-type="' + c.type + '" data-label="' + esc(c.label) + '"' + (c.toggle ? ' data-toggle="1"' : '') + '><svg class="ic"><use href="#' + c.icon + '"/></svg><span>' + esc(c.label) + '</span></button>';
       }
       h += '</div>';
     }
-    if (rest.length) {
-      h += '<div class="qgrid">';
-      for (var r = 0; r < rest.length; r++) h += qbtnHtml(rest[r]);
-      h += '</div>';
-    }
-    h += '<button class="qbtn more ctrl-all" id="btn-allctrl"><svg class="ic"><use href="#i-sliders"/></svg><span>全部控制</span></button>';
-    h += '</div>';
+    if (!locks.length && !commands.length) h += '<div class="control-empty">暂未识别到本车可用的快捷控制</div>';
+    h += '</section>';
     $('ctrl-wrap').innerHTML = h;
   }
-
   function openAllCtrl() {
     var info = S.capInfo;
     var feats = info ? info.features : null;
@@ -2798,7 +2802,8 @@
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i], type = b.dataset.type, op = b.dataset.op, mode = '';
       if (type === 'LOCK') {
-        if (!S.locked && op === 'UNLOCK') mode = 'warn';
+        if (S.locked && op === 'LOCK') mode = 'on';
+        else if (!S.locked && op === 'UNLOCK') mode = 'warn';
       } else if (type === 'WINDOW' || type === 'SUNROOF' || type === 'TRUNK' || type === 'SUNSHADE_SWITCH') {
         if (ctrlActive(type)) mode = 'warn';
       } else if (type === 'ENGINE' || type === 'AC_CONTROL' || type === 'HOSTSEAT_HEAT' || type === 'VICESEAT_HEAT' ||

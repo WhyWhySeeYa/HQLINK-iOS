@@ -6,7 +6,18 @@
 <title>红旗LINK</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ios-glass.css">
-<link rel="stylesheet" href="ui-2026.css">
+<link rel="stylesheet" href="ui-rebuild.css">
+
+
+
+
+
+
+
+
+
+
+
 </head>
 <body>
 
@@ -121,19 +132,22 @@
 
 <!-- ============ 主界面 ============ -->
 <div id="app" class="app hidden">
-  <header class="top">
-    <div class="top-l">
-      <div class="hello" id="h-hello">下午好</div>
-      <div class="name" id="h-name">—</div>
-      <button class="top-loc" id="btn-map" aria-label="查看车辆位置">
-        <svg class="ic"><use href="#i-pin"/></svg>
-        <span id="loc-title">定位中…</span>
-        <svg class="ic chev"><use href="#i-chev"/></svg>
-      </button>
+  <header class="top dashboard-top">
+    <div class="top-row">
+      <div class="top-l">
+        <div class="brand-mark" aria-hidden="true">H</div>
+        <div class="identity-copy">
+          <div class="brand-eyebrow">HONGQI LINK · CONNECTED</div>
+          <div class="welcome-row"><span class="hello" id="h-hello">下午好</span><strong class="name" id="h-name">—</strong></div>
+        </div>
+      </div>
+      <div class="top-r">
+        <button class="sos-top" id="btn-sos" aria-label="急救呼叫"><svg class="ic"><use href="#i-phone"/></svg><span>急救呼叫</span></button>
+      </div>
     </div>
-    <div class="top-r">
-      <button class="sos-top" id="btn-sos" aria-label="急救呼叫"><svg class="ic"><use href="#i-phone"/></svg><span>急救呼叫</span></button>
-    </div>
+    <button class="top-loc" id="btn-map" aria-label="查看车辆位置">
+      <svg class="ic"><use href="#i-pin"/></svg><span id="loc-title">定位中…</span><svg class="ic chev"><use href="#i-chev"/></svg>
+    </button>
   </header>
 
   <button id="up-banner" class="up-banner hidden" aria-label="新版本">
@@ -145,17 +159,18 @@
   <main id="pages">
     <div id="ptr" class="ptr" aria-hidden="true"><div class="ptr-pill"><i class="ptr-spin"></i><span id="ptr-txt">下拉刷新</span></div></div>
     <!-- 爱车 -->
-    <section class="page active" id="p-car">
-      <div class="glass hero">
-        <div class="hero-top">
-          <div>
-            <div class="plate" id="c-plate">— —</div>
-            <div class="model" id="c-model">—</div>
-          </div>
+    <section class="page active dashboard" id="p-car">
+      <section class="hero vehicle-card" aria-label="车辆概览">
+        <div class="vehicle-topline">
+          <span class="vehicle-kicker">MY HONGQI / VEHICLE</span>
           <div class="chip" id="c-chip"><i></i><span id="c-chip-t">在线</span></div>
         </div>
+        <div class="vehicle-id">
+          <div class="plate" id="c-plate">— —</div>
+          <div class="model" id="c-model">—</div>
+        </div>
         <div class="stage" id="car-stage">
-          <img id="car-static" class="car-static" src="img/car_h5.png" alt="红旗H5展车">
+          <img id="car-static" class="car-static" src="img/car_h5.png" alt="红旗车辆展示图">
           <canvas id="car3d" class="car-canvas hidden" aria-label="3D车模"></canvas>
           <div class="paint-dots stage-paint" id="paint-bar"></div>
           <div class="stage-foot"><span id="s-upd">等待同步…</span></div>
@@ -166,22 +181,19 @@
           <div class="hstat hstat-fuel" id="fuel-card"><div class="fuel-top"><b id="s-oil">—</b><em id="s-oil-pct"></em></div><div class="fuel-track"><i id="s-oil-fill"></i></div><span>油量</span></div>
           <div class="hstat"><b id="s-tire">—</b><span>胎压 bar</span></div>
         </div>
-      </div>
-
-      <div class="carstate" id="carstate-row"></div>
+      </section>
 
       <div id="ctrl-wrap"></div>
 
+      <section class="vehicle-health hidden" id="vehicle-health" aria-label="实时车况">
+        <div class="section-head"><div><span class="section-kicker">LIVE VEHICLE STATUS</span><h2>车辆状态</h2></div><span class="live-tag"><i></i>实时同步</span></div>
+        <div class="carstate health-grid" id="carstate-row"></div>
+      </section>
+
       <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">历史记录 ›</a></div>
-      <button class="glass drive-entry" id="drive-entry">
-        <div class="de-scorebox">
-          <b id="sv-score">—</b>
-          <span>综合评分</span>
-        </div>
-        <div class="de-mid">
-          <div class="de-item"><b id="sv-mile">—</b><span>累计里程 km</span></div>
-          <div class="de-item"><b id="sv-days">—</b><span>陪伴天数</span></div>
-        </div>
+      <button class="drive-entry" id="drive-entry">
+        <div class="de-scorebox"><b id="sv-score">—</b><span>综合评分</span></div>
+        <div class="de-mid"><div class="de-item"><b id="sv-mile">—</b><span>累计里程 km</span></div><div class="de-item"><b id="sv-days">—</b><span>陪伴天数</span></div></div>
         <span class="de-go"><svg class="ic"><use href="#i-chev"/></svg></span>
       </button>
       <div class="pad-b"></div>

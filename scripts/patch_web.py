@@ -167,7 +167,7 @@ patch("app.js", [
 patch("app.js", [
     ("    var quick = quickFor(feats);\n    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });",
      "    var quick = quickFor(feats);\n    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });\n    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });",
-     "quick = quick.filter(function (q) { return q.more"),
+     "var quick = quickFor(feats).filter"),
 ])
 
 # ---- iOS 补丁（v0.0.0.28）：严格模式 —— 没有官方快照信号佐证的功能一律隐藏 ----
@@ -180,40 +180,17 @@ patch("app.js", [
      "if (S.snapKeys && S.snapKeys.length >= 15) {"),
 ])
 
-# ---- UI 2026 重新设计层（master 副本在 Resources/ui-2026.css，同步进 web/ 并在 index.html 引入） ----
-ui_src = os.path.join(resources, "ui-2026.css")
-ui_dst = os.path.join(web, "ui-2026.css")
-if os.path.exists(ui_src):
-    with open(ui_src, "rb") as f:
-        ui_data = f.read()
-    if not os.path.exists(ui_dst) or open(ui_dst, "rb").read() != ui_data:
-        with open(ui_dst, "wb") as f:
-            f.write(ui_data)
-    print("ui-2026.css: synced")
-else:
-    print("ui-2026.css: master not found, skip")
-_idx = os.path.join(web, "index.html")
-with open(_idx, encoding="utf-8") as f:
-    _s = f.read()
-_old = '<link rel="stylesheet" href="ios-glass.css">'
-_new = '<link rel="stylesheet" href="ios-glass.css">\n<link rel="stylesheet" href="ui-2026.css">'
-if _new not in _s:
-    if _s.count(_old) != 1:
-        raise SystemExit("patch failed: index.html ios-glass link not found")
-    _s = _s.replace(_old, _new)
-    with open(_idx, "w", encoding="utf-8") as f:
-        f.write(_s)
-    print("index.html: ui-2026.css linked")
-else:
-    print("index.html: ui-2026.css already linked")
-
 # ---- iOS 补丁（v0.0.0.30）：UI 结构重构 —— Bento 控车 + 车辆状态胶囊行 ----
 patch("app.js", [
     ('  function buildCtrl() {\n    var info = S.capInfo;\n    var feats = info ? info.features : {};\n    if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }\n    var quick = quickFor(feats);\n    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });\n    quick.push({ more: true, label: \'全部控制\', icon: \'i-sliders\' });\n    var badge = info\n      ? (info.matched ? (\'已适配 \' + info.supported.length + \' 项\') : \'按基础配置适配\')\n      : \'读取车型配置…\';\n    var h = \'<div class="glass ctrl-card">\' +\n      \'<div class="ctrl-head"><div class="ctrl-title">远程控制</div>\' +\n      \'<button class="ctrl-hint cap-badge" data-cap="1"><svg class="ic"><use href="#i-check"/></svg><span>\' + esc(badge) + \'</span></button></div>\' +\n      \'<div class="qgrid">\';\n    for (var q = 0; q < quick.length; q++) h += qbtnHtml(quick[q]);\n    h += \'</div></div>\';\n    $(\'ctrl-wrap\').innerHTML = h;\n  }',
-     '  function renderCarState() {\n    var el = $(\'carstate-row\'); if (!el) return;\n    if (!S.loggedIn || !S.snap) { el.innerHTML = \'\'; return; }\n    var parts = S.parts || {};\n    var items = [];\n    items.push({ warn: !S.locked, icon: \'i-lock\', text: S.locked ? \'已锁车\' : \'未锁车\' });\n    items.push({ warn: !!parts.windowsOpen, icon: \'i-window\', text: parts.windowsOpen ? \'车窗开启\' : \'车窗关闭\' });\n    items.push({ warn: !!parts.sunroofOpen, icon: \'i-sunroof\', text: parts.sunroofOpen ? \'天窗开启\' : \'天窗关闭\' });\n    items.push({ warn: !!parts.trunkOpen, icon: \'i-trunk\', text: parts.trunkOpen ? \'后备箱开启\' : \'后备箱关闭\' });\n    items.push({ run: !!S.acOn, icon: \'i-ac\', text: S.acOn ? \'空调开启\' : \'空调关闭\' });\n    if (S.engineOn) items.push({ run: true, icon: \'i-power\', text: \'引擎运行\' });\n    var h = \'\';\n    for (var i = 0; i < items.length; i++) {\n      var it = items[i];\n      h += \'<span class="cs-chip\' + (it.warn ? \' warn\' : (it.run ? \' run\' : \' ok\')) + \'"><svg class="ic"><use href="#\' + it.icon + \'"/></svg>\' + it.text + \'</span>\';\n    }\n    el.innerHTML = h;\n  }\n  function buildCtrl() {\n    var info = S.capInfo;\n    var feats = info ? info.features : {};\n    if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }\n    var quick = quickFor(feats);\n    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });\n    var badge = info\n      ? (info.matched ? (\'已适配 \' + info.supported.length + \' 项\') : \'按基础配置适配\')\n      : \'读取车型配置…\';\n    var duo = quick.slice(0, 2), rest = quick.slice(2);\n    var h = \'<div class="glass ctrl-card ctrl-v2">\' +\n      \'<div class="ctrl-head"><div class="ctrl-title">快捷控车</div>\' +\n      \'<button class="ctrl-hint cap-badge" data-cap="1"><svg class="ic"><use href="#i-check"/></svg><span>\' + esc(badge) + \'</span></button></div>\';\n    if (duo.length) {\n      h += \'<div class="ctrl-duo\' + (duo.length === 1 ? \' one\' : \'\') + \'">\';\n      for (var d = 0; d < duo.length; d++) {\n        var qd = duo[d];\n        h += \'<button class="qbtn big-tile" data-op="\' + qd.op + \'" data-type="\' + qd.type + \'" data-label="\' + esc(qd.label) + \'"\' + (qd.toggle ? \' data-toggle="1"\' : \'\') + \'>\' +\n          \'<svg class="ic"><use href="#\' + qd.icon + \'"/></svg><span>\' + esc(qd.label) + \'</span></button>\';\n      }\n      h += \'</div>\';\n    }\n    if (rest.length) {\n      h += \'<div class="qgrid">\';\n      for (var r = 0; r < rest.length; r++) h += qbtnHtml(rest[r]);\n      h += \'</div>\';\n    }\n    h += \'<button class="qbtn more ctrl-all" id="btn-allctrl"><svg class="ic"><use href="#i-sliders"/></svg><span>全部控制</span></button>\';\n    h += \'</div>\';\n    $(\'ctrl-wrap\').innerHTML = h;\n  }', "big-tile"),
+     '  function renderCarState() {\n    var el = $(\'carstate-row\'); if (!el) return;\n    if (!S.loggedIn || !S.snap) { el.innerHTML = \'\'; return; }\n    var parts = S.parts || {};\n    var items = [];\n    items.push({ warn: !S.locked, icon: \'i-lock\', text: S.locked ? \'已锁车\' : \'未锁车\' });\n    items.push({ warn: !!parts.windowsOpen, icon: \'i-window\', text: parts.windowsOpen ? \'车窗开启\' : \'车窗关闭\' });\n    items.push({ warn: !!parts.sunroofOpen, icon: \'i-sunroof\', text: parts.sunroofOpen ? \'天窗开启\' : \'天窗关闭\' });\n    items.push({ warn: !!parts.trunkOpen, icon: \'i-trunk\', text: parts.trunkOpen ? \'后备箱开启\' : \'后备箱关闭\' });\n    items.push({ run: !!S.acOn, icon: \'i-ac\', text: S.acOn ? \'空调开启\' : \'空调关闭\' });\n    if (S.engineOn) items.push({ run: true, icon: \'i-power\', text: \'引擎运行\' });\n    var h = \'\';\n    for (var i = 0; i < items.length; i++) {\n      var it = items[i];\n      h += \'<span class="cs-chip\' + (it.warn ? \' warn\' : (it.run ? \' run\' : \' ok\')) + \'"><svg class="ic"><use href="#\' + it.icon + \'"/></svg>\' + it.text + \'</span>\';\n    }\n    el.innerHTML = h;\n  }\n  function buildCtrl() {\n    var info = S.capInfo;\n    var feats = info ? info.features : {};\n    if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }\n    var quick = quickFor(feats);\n    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });\n    var badge = info\n      ? (info.matched ? (\'已适配 \' + info.supported.length + \' 项\') : \'按基础配置适配\')\n      : \'读取车型配置…\';\n    var duo = quick.slice(0, 2), rest = quick.slice(2);\n    var h = \'<div class="glass ctrl-card ctrl-v2">\' +\n      \'<div class="ctrl-head"><div class="ctrl-title">快捷控车</div>\' +\n      \'<button class="ctrl-hint cap-badge" data-cap="1"><svg class="ic"><use href="#i-check"/></svg><span>\' + esc(badge) + \'</span></button></div>\';\n    if (duo.length) {\n      h += \'<div class="ctrl-duo\' + (duo.length === 1 ? \' one\' : \'\') + \'">\';\n      for (var d = 0; d < duo.length; d++) {\n        var qd = duo[d];\n        h += \'<button class="qbtn big-tile" data-op="\' + qd.op + \'" data-type="\' + qd.type + \'" data-label="\' + esc(qd.label) + \'"\' + (qd.toggle ? \' data-toggle="1"\' : \'\') + \'>\' +\n          \'<svg class="ic"><use href="#\' + qd.icon + \'"/></svg><span>\' + esc(qd.label) + \'</span></button>\';\n      }\n      h += \'</div>\';\n    }\n    if (rest.length) {\n      h += \'<div class="qgrid">\';\n      for (var r = 0; r < rest.length; r++) h += qbtnHtml(rest[r]);\n      h += \'</div>\';\n    }\n    h += \'<button class="qbtn more ctrl-all" id="btn-allctrl"><svg class="ic"><use href="#i-sliders"/></svg><span>全部控制</span></button>\';\n    h += \'</div>\';\n    $(\'ctrl-wrap\').innerHTML = h;\n  }', 'var locks = [], commands = []'),
     ("  function updateCtrlState() {\n    var btns = document.querySelectorAll('.qbtn[data-op],.chip-btn[data-op]');",
      "  function updateCtrlState() {\n    renderCarState();\n    var btns = document.querySelectorAll('.qbtn[data-op],.chip-btn[data-op]');", "renderCarState();\n    var btns"),
 ])
 patch("index.html", [
     ("\n      <div id=\"ctrl-wrap\"></div>", "\n      <div class=\"carstate\" id=\"carstate-row\"></div>\n\n      <div id=\"ctrl-wrap\"></div>", 'id="carstate-row"'),
 ])
+
+# ---- iOS 补丁（v0.0.0.31）：全新驾驶舱 UI（HTML 结构 + 控车渲染 + 样式系统） ----
+from ui_rebuild_patch import apply_ui_rebuild
+apply_ui_rebuild(web, resources)
