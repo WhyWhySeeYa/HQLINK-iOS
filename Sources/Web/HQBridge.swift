@@ -566,7 +566,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             DispatchQueue.global(qos: .userInitiated).async { [weak self] in
                 let deadline = Date().timeIntervalSince1970 + 45
                 while Date().timeIntervalSince1970 < deadline {
-                    Thread.sleep(forTimeInterval: 1.2)
+                    Thread.sleep(forTimeInterval: 0.7)
                     guard let strong = self else { return }
                     var out: (String, String) = ("", "")
                     if air {
