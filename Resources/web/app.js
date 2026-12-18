@@ -3583,7 +3583,9 @@
     var r2 = await call('control', op, type, json);
     if (r2 && r2.expired) return r2;
     if (r2 && r2.ok) return r2;
-    return (r2 && r2.msg) ? r2 : r;
+    var m1 = (r && r.msg) || '空调接口失败';
+    var m2 = (r2 && r2.msg) || '常规接口失败';
+    return { ok: false, expired: false, code: 0, body: '', msg: (m1 === m2 ? m1 : (m1 + '；回退：' + m2)) };
   }
   async function sendControlCmd(op, type, label) {
     if (type === 'AC_CONTROL') {

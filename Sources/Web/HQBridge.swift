@@ -525,6 +525,23 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
 
     // MARK: - 控车（下发 + 轮询结果）
 
+    private func parsePoll(_ pr: HQResult) -> (String, String) {
+        if pr.code != 200 || pr.body.isEmpty { return ("", "") }
+        guard let po = HQJson.object(pr.body) else { return ("", "") }
+        let res = (po["result"] as? [String: Any]) ?? po
+        let st = HQJson.str(res["status"])
+        if st.isEmpty { return ("", "") }
+        var em = HQJson.str(res["errMessage"])
+        if em.isEmpty { em = HQJson.str(res["errorMessage"]) }
+        if em.isEmpty { em = HQJson.str(res["statusMessage"]) }
+        if em.isEmpty { em = HQJson.str(res["message"]) }
+        var ec = HQJson.str(res["errCode"])
+        if ec.isEmpty { ec = HQJson.str(res["errorCode"]) }
+        if ec.isEmpty { ec = HQJson.str(res["statusCode"]) }
+        if !ec.isEmpty && ec != "0" && ec != "000000" { em = ec + (em.isEmpty ? "" : " " + em) }
+        return (st, em)
+    }
+
     private func handleControl(op: String, opType: String, ext: String, cb: String, air: Bool = false) {
         let extJson = ext.isEmpty ? "{}" : ext
         let finish: (HQResult) -> Void = { [weak self] r in
@@ -545,28 +562,26 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
                 while Date().timeIntervalSince1970 < deadline {
                     Thread.sleep(forTimeInterval: 1.2)
                     guard let strong = self else { return }
-                    let pr = strong.api.pollSync(operationId)
-                    if pr.code != 200 || pr.body.isEmpty { continue }
-                    if let po = HQJson.object(pr.body), let res = po["result"] as? [String: Any] {
-                        let st = HQJson.str(res["status"])
-                        if st == "SUCCEED" {
-                            DispatchQueue.main.async {
-                                strong.reply(cb, ["ok": true, "state": "SUCCEED", "msg": "执行成功"])
-                            }
-                            return
+                    var out: (String, String) = ("", "")
+                    if air {
+                        out = strong.parsePoll(strong.api.pollAirSync(operationId))
+                        if out.0.isEmpty { out = strong.parsePoll(strong.api.pollSync(operationId)) }
+                    } else {
+                        out = strong.parsePoll(strong.api.pollSync(operationId))
+                    }
+                    let st = out.0, em = out.1
+                    if st == "SUCCEED" {
+                        DispatchQueue.main.async {
+                            strong.reply(cb, ["ok": true, "state": "SUCCEED", "msg": "执行成功"])
                         }
-                        if st == "FAILED" {
-                            var em = HQJson.str(res["errMessage"])
-                            if em.isEmpty { em = HQJson.str(res["errorMessage"]) }
-                            if em.isEmpty { em = "车辆执行失败" }
-                            var ec = HQJson.str(res["errCode"])
-                            if ec.isEmpty { ec = HQJson.str(res["errorCode"]) }
-                            if !ec.isEmpty { em = ec + " " + em }
-                            DispatchQueue.main.async {
-                                strong.reply(cb, ["ok": false, "state": "FAILED", "msg": em])
-                            }
-                            return
+                        return
+                    }
+                    if st == "FAILED" {
+                        let msg = em.isEmpty ? "车辆执行失败" : em
+                        DispatchQueue.main.async {
+                            strong.reply(cb, ["ok": false, "state": "FAILED", "msg": msg])
                         }
+                        return
                     }
                 }
                 DispatchQueue.main.async {

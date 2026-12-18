@@ -383,6 +383,12 @@ final class HQApi {
         return execute(makeRequest(url, method: "POST", body: Data(), auth: true, contentType: "application/json"))
     }
 
+    /// 空调类控车轮询（官方 ca-ac-control/public/control/polling）
+    func pollAirSync(_ operationId: String) -> HQResult {
+        let url = HQConfig.host + "/ca-ac-control/public/control/polling"
+        return execute(makeRequest(url, method: "POST", body: jsonBody(["operationId": operationId, "vin": store.vin]), auth: true, contentType: "application/json"))
+    }
+
     // MARK: - 逆地理（高德网页服务，无需登录态）
 
     func reverseGeocode(_ lat: String, _ lng: String, completion: @escaping (HQResult) -> Void) {
