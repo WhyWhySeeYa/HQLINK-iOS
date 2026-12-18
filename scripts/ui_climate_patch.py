@@ -78,22 +78,41 @@ def apply_ui_climate(web):
       localStorage.setItem('hqlink_climate_fan', String(CLIMATE.fan));
     } catch (e) {}
   }
+  function errTag(msg) {
+    var m = /(?:VEH|REMOTE|USER)\.[A-Za-z0-9.]+|user\.\d+/.exec(String(msg || ''));
+    if (m) return m[0];
+    var t = String(msg || '').trim();
+    return t ? t.slice(0, 8) : 'ERR';
+  }
   async function callAirControl(op, type, ext) {
     var json = JSON.stringify(ext || {});
-    var r = await call('controlAir', op, type, json);
-    if (r && r.expired) return r;
-    if (r && r.ok) return r;
-    // 官方空调接口被车端拒绝时，依次回退到两种常规控车请求格式重试
-    var r2 = await call('control', op, type, json);
-    if (r2 && r2.expired) return r2;
-    if (r2 && r2.ok) return r2;
-    var r3 = await call('controlOfficial', op, type, json);
-    if (r3 && r3.expired) return r3;
-    if (r3 && r3.ok) return r3;
-    var m1 = (r && r.msg) || '空调接口失败';
-    var m2 = (r2 && r2.msg) || '常规接口失败';
-    var m3 = (r3 && r3.msg) || '官方格式失败';
-    return { ok: false, expired: false, code: 0, body: '', msg: ('空调：' + m1 + '；常规：' + m2 + '；官方：' + m3) };
+    var fails = [];
+    async function attempt(label, method, o, t, j) {
+      var r = await call(method, o, t, j);
+      if (r && r.expired) return { final: r };
+      if (r && r.ok) { r._via = label; return { ok: r }; }
+      fails.push(label + '(' + errTag(r && r.msg) + ')');
+      return null;
+    }
+    var a;
+    a = await attempt('空调', 'controlAir', op, type, json);
+    if (a && a.final) return a.final; if (a) return a.ok;
+    a = await attempt('常规', 'control', op, type, json);
+    if (a && a.final) return a.final; if (a) return a.ok;
+    a = await attempt('官方', 'controlOfficial', op, type, json);
+    if (a && a.final) return a.final; if (a) return a.ok;
+    if (type === 'AC_CONTROL' && op === 'OPEN') {
+      a = await attempt('仅电源', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '20': '1' }));
+      if (a && a.final) return a.final; if (a) { a.ok.basic = true; return a.ok; }
+      a = await attempt('空参', 'control', 'OPEN', 'AC_CONTROL', '{}');
+      if (a && a.final) return a.final; if (a) { a.ok.basic = true; return a.ok; }
+      var rapid = JSON.stringify({ '20': '1', '22': ['1', 'T14'], '23': ['1', '3'], '29': ['1', '15'] });
+      a = await attempt('速热', 'control', 'OPEN', 'RAPID_HEATING', rapid);
+      if (a && a.final) return a.final; if (a) { a.ok.rapid = true; return a.ok; }
+      a = await attempt('速热2', 'controlAir', 'OPEN', 'RAPID_HEATING', rapid);
+      if (a && a.final) return a.final; if (a) { a.ok.rapid = true; return a.ok; }
+    }
+    return { ok: false, expired: false, code: 0, body: '', msg: fails.join(' ') };
   }
   async function sendControlCmd(op, type, label) {
     if (type === 'AC_CONTROL') {
@@ -153,7 +172,7 @@ def apply_ui_climate(web):
     oneKeyBusy = true; renderOneKey();
     var acSup = oneKeyFeat('AC'), engSup = oneKeyFeat('ENGINE');
     var needAc = acSup, needEng = !S.engineOn && engSup;
-    var acOk = false, acMsg = '', engOk = false, engMsg = '';
+    var acOk = false, acMsg = '', engOk = false, engMsg = '', acNote = '';
     try {
       // 车辆启动后车端会拒绝远程空调指令（网络不佳/车辆已启动，不能远控），
       // 因此先在车辆熄火状态下设置空调温度与风量，再启动发动机。
@@ -161,7 +180,7 @@ def apply_ui_climate(web):
         toast('正在设置空调 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档…');
         var r2 = await callAirControl('OPEN', 'AC_CONTROL', climateExt(true));
         if (r2 && r2.expired) return handleExpired();
-        if (r2 && r2.ok) { S.acOn = true; setOpt('ac', true); acOk = true; }
+        if (r2 && r2.ok) { S.acOn = true; setOpt('ac', true); acOk = true; acNote = r2.basic ? 'basic' : (r2.rapid ? 'rapid' : ''); }
         else acMsg = (r2 && r2.msg) || '请稍后重试';
       }
       if (needEng) {
@@ -171,12 +190,13 @@ def apply_ui_climate(web):
         if (r1 && r1.ok) { S.engineOn = true; setOpt('engine', true); engOk = true; }
         else engMsg = (r1 && r1.msg) || '车辆未响应';
       }
+      var acDone = acNote === 'basic' ? '空调已开启（温度/风量暂未生效）' : (acNote === 'rapid' ? '快速升温已开启（预设模式）' : ('空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档'));
       if (acOk && (!needEng || engOk)) {
-        toast('✓ 空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档' + (engOk || S.engineOn ? ' · 车辆已启动' : ''));
+        toast('✓ ' + acDone + (engOk || S.engineOn ? ' · 车辆已启动' : ''));
       } else if (!needAc && engOk) {
         toast('✓ 车辆已启动');
       } else if (acOk && needEng && !engOk) {
-        if (/已启动|不能远控|已经启动/.test(engMsg)) toast('✓ 空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档');
+        if (/已启动|不能远控|已经启动/.test(engMsg)) toast('✓ ' + acDone);
         else toast('空调已开启，但车辆启动失败：' + engMsg);
       } else if (!acOk && engOk) {
         toast('车辆已启动，但空调设置失败：' + acMsg);

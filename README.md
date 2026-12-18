@@ -104,6 +104,12 @@ tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对
 
 - 空调设置增加第三种重试：官方 App 请求格式（source=user、isNeedVehStateOnResp、appId、multiOperationFlag、去除 tsp2 的 deviceId）走 `ca-vehicle-control`；空调失败提示会分别列出三种路径的错误，便于定位。
 
+
+### v0.0.0.42 修复
+
+- 空调指令在三种完整参数格式都失败后，继续探测简化/预设方案：仅电源、空参数、快速升温（常规与空调接口），任一成功即采用；失败提示按“方案(错误码)”列出。
+- 简化方案成功时提示“温度/风量暂未生效”或“快速升温（预设模式）”，便于确认车端支持范围。
+
 ## 构建
 
 需要 macOS + Xcode 15/16 + XcodeGen（CI 用 `brew install xcodegen`）：
