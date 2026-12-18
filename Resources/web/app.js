@@ -329,13 +329,62 @@
       if (label) label.textContent = attention ? '有未关闭项' : '车况正常';
     }
   }
+  var DAILY_TYPES = ['FIND_VEHICLE', 'LIGHT_FLASH', 'TRUNK', 'AC_CONTROL', 'ENGINE', 'WINDOW', 'SUNROOF', 'HOSTSEAT_HEAT', 'VICESEAT_HEAT', 'DRIVER_SEAT_VENTILATION', 'PASSENGER_SEAT_VENTILATION', 'SUNSHADE_SWITCH', 'EXTERNAL_REARVIEW_MIRROR_HEATING', 'AIR_PURIFICATION', 'AC_DEFROST', 'INTERIORLIGHTS', 'NATURAL_VENTILATION', 'SENTRY_MODE', 'FRAGRANCE_SWITCH'];
+  function loadCtrlUsage() {
+    try {
+      var u = JSON.parse(localStorage.getItem('hqlink_ctrl_usage') || '{}');
+      if (u && typeof u === 'object' && !Array.isArray(u)) return u;
+    } catch (e) {}
+    return {};
+  }
+  function recordCtrlUsage(type) {
+    if (!type) return;
+    var u = loadCtrlUsage();
+    u[type] = (Number(u[type]) || 0) + 1;
+    try { localStorage.setItem('hqlink_ctrl_usage', JSON.stringify(u)); } catch (e) {}
+  }
+  function dailyCommands(info) {
+    var feats = info ? info.features : {};
+    if (!info) { feats = {}; for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }
+    var usage = loadCtrlUsage(), list = [], ord = 0;
+    for (var c = 0; c < CTRL_CATALOG.length; c++) {
+      var cat = CTRL_CATALOG[c];
+      if (cat.key === 'LOCK' || !feats[cat.key]) continue;
+      for (var k = 0; k < cat.items.length; k++) {
+        var it = cat.items[k];
+        if (!it.type || DAILY_TYPES.indexOf(it.type) < 0 || !itemSupported(it, info)) continue;
+        var key = it.type + '|' + it.op, dup = false;
+        for (var d = 0; d < list.length; d++) if (list[d]._key === key) { dup = true; break; }
+        if (dup) continue;
+        list.push({ label: it.label, icon: it.icon, op: it.op, type: it.type, toggle: it.toggle, _ord: ord++, _key: key });
+      }
+    }
+    list.sort(function (a, b) {
+      var ua = Number(usage[a.type]) || 0, ub = Number(usage[b.type]) || 0;
+      if (ua !== ub) return ub - ua;
+      var pa = DAILY_TYPES.indexOf(a.type), pb = DAILY_TYPES.indexOf(b.type);
+      if (pa < 0) pa = 500; if (pb < 0) pb = 500;
+      if (pa !== pb) return pa - pb;
+      return a._ord - b._ord;
+    });
+    return list.slice(0, 8);
+  }
+  function applyAboutVisibility() {
+    var row = $('me-about'); if (!row) return;
+    var unlocked = false;
+    try { unlocked = localStorage.getItem('hqlink_about_unlocked') === '1'; } catch (e) {}
+    row.classList.toggle('hidden', !unlocked);
+  }
   function buildCtrl() {
     var info = S.capInfo;
     var feats = info ? info.features : {};
     if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }
-    var quick = quickFor(feats).filter(function (q) { return q.type && itemSupported(q, info); });
-    var locks = [], commands = [];
-    for (var i = 0; i < quick.length; i++) (quick[i].type === 'LOCK' ? locks : commands).push(quick[i]);
+    var locks = [];
+    if (feats.LOCK) {
+      var lockItems = catByKey('LOCK').items;
+      for (var li = 0; li < lockItems.length; li++) if (itemSupported(lockItems[li], info)) locks.push(lockItems[li]);
+    }
+    var commands = dailyCommands(info);
     var lockAction = null, wanted = S.locked ? 'UNLOCK' : 'LOCK';
     for (var j = 0; j < locks.length; j++) if (locks[j].op === wanted) { lockAction = locks[j]; break; }
     if (!lockAction && locks.length) lockAction = locks[0];
@@ -349,7 +398,7 @@
         '<button class="qbtn lock-btn lock-toggle" data-op="' + lockAction.op + '" data-type="LOCK" data-label="' + esc(lockAction.label) + '"><svg class="ic"><use href="#' + lockAction.icon + '"/></svg><span>' + esc(lockAction.label) + '</span></button></div>';
     }
     if (commands.length) {
-      h += '<div class="command-label"><b>常用功能</b><span>仅显示车辆支持项目</span></div><div class="control-grid">';
+      h += '<div class="command-label"><b>常用功能</b><span>按使用频率排序</span></div><div class="control-grid">';
       for (var k = 0; k < commands.length; k++) {
         var c = commands[k];
         h += '<button class="qbtn action-tile" data-op="' + c.op + '" data-type="' + c.type + '" data-label="' + esc(c.label) + '"' + (c.toggle ? ' data-toggle="1"' : '') + '><svg class="ic"><use href="#' + c.icon + '"/></svg><span>' + esc(c.label) + '</span></button>';
@@ -3084,6 +3133,7 @@
       if (type === 'SUNROOF') setOpt('sun', op === 'OPEN');
       if (type === 'WINDOW') setOpt('win', op === 'OPEN');
       if (type === 'SUNSHADE_SWITCH') { S.sunshadeOpen = op === 'OPEN'; setOpt('sunshade', S.sunshadeOpen); }
+      recordCtrlUsage(type);
       S.ctrlRecent[type] = { op: op, t: Date.now() };
       if (type === 'LOCK' || type === 'TRUNK' || type === 'SUNROOF' || type === 'WINDOW' || type === 'ENGINE') {
         var p = S.parts || { doorOpen: false, windowsOpen: false, sunroofOpen: false, trunkOpen: false };
@@ -3095,6 +3145,7 @@
         S.parts = p;
         if (S.car3d) S.car3d.setState(p);
       }
+      if (type !== 'LOCK') buildCtrl();
       updateCtrlState();
       if (res.state === 'SUCCEED') toast('✓ ' + label + ' 执行成功');
       else toast('✓ ' + label + '：' + (res.msg || '指令已下发'));
@@ -4185,6 +4236,7 @@
     ctrlBusy = false; btn.classList.remove('busy');
     if (res && res.expired) return handleExpired();
     if (res && res.ok) {
+      recordCtrlUsage('FIND_VEHICLE');
       S.ctrlRecent['FIND_VEHICLE'] = { op: 'OPEN', t: Date.now() };
       if (res.state === 'SUCCEED') toast('✓ 闪灯鸣笛 执行成功');
       else toast('✓ 闪灯鸣笛：' + (res.msg || '指令已下发'));
@@ -4649,6 +4701,20 @@
     $('me-update').addEventListener('click', function () {
       toast('正在检查更新…');
       checkUpdate(true);
+    });
+    applyAboutVisibility();
+    var _brandTap = { n: 0, t: 0 };
+    var _brandArea = document.querySelector('.app .top-l');
+    if (_brandArea) _brandArea.addEventListener('click', function () {
+      var _now = Date.now();
+      if (_now - _brandTap.t > 1200) _brandTap.n = 0;
+      _brandTap.n++; _brandTap.t = _now;
+      if (_brandTap.n >= 3) {
+        _brandTap.n = 0;
+        try { localStorage.setItem('hqlink_about_unlocked', '1'); } catch (e) {}
+        applyAboutVisibility();
+        toast('已显示「关于红旗LINK」');
+      }
     });
     $('me-about').addEventListener('click', openAboutSheet);
     $('btn-logout').addEventListener('click', openLogoutSheet);

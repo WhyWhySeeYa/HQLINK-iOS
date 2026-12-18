@@ -167,7 +167,7 @@ patch("app.js", [
 patch("app.js", [
     ("    var quick = quickFor(feats);\n    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });",
      "    var quick = quickFor(feats);\n    quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });\n    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });",
-     "var quick = quickFor(feats).filter"),
+     "var DAILY_TYPES = ["),
 ])
 
 # ---- iOS 补丁（v0.0.0.28）：严格模式 —— 没有官方快照信号佐证的功能一律隐藏 ----
@@ -187,3 +187,7 @@ apply_ui_rebuild(web, resources)
 # ---- iOS 补丁（v0.0.0.34）：一键启动 + 空调温度/档位 ----
 from ui_climate_patch import apply_ui_climate
 apply_ui_climate(web)
+
+# ---- iOS 补丁（v0.0.0.35）：常用功能排序/服务栅格居中/控车反馈/关于入口隐藏 ----
+from ui_requests_patch import apply_ui_requests
+apply_ui_requests(web)
