@@ -3633,27 +3633,37 @@
     if (oneKeyBusy) return;
     if (!S.pin) { toast('请先设置服务安全密码'); openPinSheet(); return; }
     oneKeyBusy = true; renderOneKey();
-    var r2 = null;
+    var acSup = oneKeyFeat('AC'), engSup = oneKeyFeat('ENGINE');
+    var needAc = acSup, needEng = !S.engineOn && engSup;
+    var acOk = false, acMsg = '', engOk = false, engMsg = '';
     try {
-      if (!S.engineOn && oneKeyFeat('ENGINE')) {
-        toast('一键启动：正在启动车辆…');
+      // 车辆启动后车端会拒绝远程空调指令（网络不佳/车辆已启动，不能远控），
+      // 因此先在车辆熄火状态下设置空调温度与风量，再启动发动机。
+      if (needAc) {
+        toast('正在设置空调 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档…');
+        var r2 = await callAirControl('OPEN', 'AC_CONTROL', climateExt(true));
+        if (r2 && r2.expired) return handleExpired();
+        if (r2 && r2.ok) { S.acOn = true; setOpt('ac', true); acOk = true; }
+        else acMsg = (r2 && r2.msg) || '请稍后重试';
+      }
+      if (needEng) {
+        toast(acOk ? '空调已开启，正在启动车辆…' : '一键启动：正在启动车辆…');
         var r1 = await call('control', 'OPEN', 'ENGINE', '{}');
         if (r1 && r1.expired) return handleExpired();
-        if (!r1 || !r1.ok) { toast('启动失败：' + ((r1 && r1.msg) || '车辆未响应')); return; }
-        S.engineOn = true; setOpt('engine', true);
+        if (r1 && r1.ok) { S.engineOn = true; setOpt('engine', true); engOk = true; }
+        else engMsg = (r1 && r1.msg) || '车辆未响应';
       }
-      if (oneKeyFeat('AC')) {
-        toast('正在开启空调并设置温度…');
-        r2 = await callAirControl('OPEN', 'AC_CONTROL', climateExt(true));
-        if (r2 && r2.expired) return handleExpired();
-        if (r2 && r2.ok) {
-          S.acOn = true; setOpt('ac', true);
-          toast('✓ 空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档' + ((S.engineOn) ? ' · 车辆已启动' : ''));
-        } else {
-          toast(((S.engineOn) ? '车辆已启动，但空调设置失败：' : '空调开启失败：') + ((r2 && r2.msg) || '请稍后重试'));
-        }
-      } else if (S.engineOn) {
+      if (acOk && (!needEng || engOk)) {
+        toast('✓ 空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档' + (engOk || S.engineOn ? ' · 车辆已启动' : ''));
+      } else if (!needAc && engOk) {
         toast('✓ 车辆已启动');
+      } else if (acOk && needEng && !engOk) {
+        if (/已启动|不能远控|已经启动/.test(engMsg)) toast('✓ 空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档');
+        else toast('空调已开启，但车辆启动失败：' + engMsg);
+      } else if (!acOk && engOk) {
+        toast('车辆已启动，但空调设置失败：' + acMsg);
+      } else if (!acOk && !engOk) {
+        toast('一键启动失败：' + (engMsg || acMsg || '请稍后重试'));
       }
     } finally {
       oneKeyBusy = false; updateCtrlState();
