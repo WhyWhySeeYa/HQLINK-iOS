@@ -50,7 +50,7 @@ def apply_ui_rebuild(web, resources):
     for stale in ('<link rel="stylesheet" href="ui-2026.css">',
                   '<link rel="stylesheet" href="ui-rebuild.css">',
                   '<link rel="stylesheet" href="ui-modern.css">'):
-        html = html.replace(stale, '')
+        html = html.replace(stale + '\n', '').replace(stale, '')
     glass_link = '<link rel="stylesheet" href="ios-glass.css">'
     if glass_link not in html:
         html = html.replace('</head>', glass_link + '\n<link rel="stylesheet" href="ui-modern.css">\n</head>')

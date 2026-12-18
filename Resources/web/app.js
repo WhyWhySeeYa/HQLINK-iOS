@@ -1159,16 +1159,30 @@
     if (N && N.callPhone) { try { N.callPhone(String(tel)); return; } catch (e) {} }
     try { window.location.href = 'tel:' + String(tel).replace(/[^\d+]/g, ''); } catch (e) {}
   }
-  function sosOpenAddress(el) {
-    var addr = el.getAttribute('data-addr') || '';
-    var name = el.getAttribute('data-name') || '';
-    var lat = el.getAttribute('data-lat'), lng = el.getAttribute('data-lng');
+  function mapLabel(value) {
+    var s = String(value == null ? '' : value).trim();
+    return /^(?:[-—]+|null|undefined)$/i.test(s) ? '' : s;
+  }
+  function hasMapPoint(lat, lng) {
+    var a = mapLabel(lat), b = mapLabel(lng);
+    return !!(a && b && isFinite(a) && isFinite(b) && Math.abs(a) <= 90 && Math.abs(b) <= 180 && (+a || +b));
+  }
+  function openDestination(lat, lng, name, addr, fallback) {
+    name = mapLabel(name); addr = mapLabel(addr);
+    var title = name || addr || fallback || '目的地';
     try {
-      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), name || addr || '目的地'); return; }
-      if (N && N.openMapSearch) { N.openMapSearch(name || addr); return; }
-      if (N && N.openMap) { N.openMap('', ''); return; }
-      toast(addr || '暂无地址');
-    } catch (e) { toast(addr || '打开地图失败'); }
+      if (hasMapPoint(lat, lng) && N && N.openMap) {
+        N.openMap(String(lat).trim(), String(lng).trim(), title);
+        return;
+      }
+      var query = (name && addr && name !== addr) ? name + ' ' + addr : name || addr;
+      if (query && N && N.openMapSearch) { N.openMapSearch(query); return; }
+      toast(query || '暂无可用的目的地信息');
+    } catch (e) { toast('打开地图失败'); }
+  }
+  function sosOpenAddress(el) {
+    openDestination(el.getAttribute('data-lat'), el.getAttribute('data-lng'),
+      el.getAttribute('data-name'), el.getAttribute('data-addr'), '急救地点');
   }
 
 /* ---------------- 服务页（官方账号数据同步） ---------------- */
@@ -1322,14 +1336,12 @@
     if (!d || !d.tel || d.tel === '-') { toast('暂未同步到门店电话'); return; }
     sosDial(d.tel, d.name);
   }
-  function svcNavStore() {
-    var d = svcPrimaryDealer();
+  function navigateToDealer(d) {
     if (!d) { toast('暂未同步到附近门店'); return; }
-    try {
-      if (d.lat && d.lng && N && N.openMap) { N.openMap(d.lat, d.lng); return; }
-      if (N && N.openMapSearch) { N.openMapSearch((d.name + ' ' + (d.addr || '')).trim()); return; }
-      toast(d.addr || d.name);
-    } catch (e) { toast(d.addr || d.name); }
+    openDestination(d.lat, d.lng, d.name, d.addr, '附近门店');
+  }
+  function svcNavStore() {
+    navigateToDealer(svcPrimaryDealer());
   }
   function svcOpenNearby() {
     toast('正在打开附近充电站…');
@@ -1369,12 +1381,13 @@
       '<div class="svc-sheet-meta"><span>距您 ' + esc(d.distKm === '—' ? '—' : d.distKm + ' km') + ' · 距离近</span><span>' + esc(d.tel || '—') + '</span></div></div>';
   }
   function svcOpenStoreSheet() {
-    if (!svcPrimaryDealer()) { toast('附近门店尚未同步完成'); syncServiceOverview(true); return; }
+    var selectedDealer = svcPrimaryDealer();
+    if (!selectedDealer) { toast('附近门店尚未同步完成'); syncServiceOverview(true); return; }
     openSheet('<h3>附近门店</h3><p>红旗授权门店 · 维保预约・道路救援</p>' + svcStoreCardHtml() +
       '<div class="svc-sheet-btns"><button class="btn primary" id="svc-sheet-call"><svg class="ic"><use href="#i-phone"/></svg>电话咨询</button><button class="btn ghost" id="svc-sheet-nav"><svg class="ic"><use href="#i-nav"/></svg>导航到店</button></div>');
     var c = $('svc-sheet-call'), n = $('svc-sheet-nav');
     if (c) c.addEventListener('click', function () { closeSheet(); setTimeout(svcCallStore, 140); });
-    if (n) n.addEventListener('click', function () { closeSheet(); setTimeout(svcNavStore, 140); });
+    if (n) n.addEventListener('click', function () { closeSheet(); setTimeout(function () { navigateToDealer(selectedDealer); }, 140); });
   }
 
   /* ---------- 保养计划 ---------- */
@@ -2696,17 +2709,66 @@
     } catch (e) {}
     try { call('notify', title, body, key); } catch (e2) {}
   }
-  function tankCapacityL(series) {
-    var s = String(series || '').toUpperCase().replace(/\s+/g, '');
-    if (!s) return 0;
-    if (s.indexOf('EHS9') >= 0) return 0;
-    if (s.indexOf('HS5') >= 0) return 64;
-    if (s.indexOf('HS7') >= 0) return 75;
-    if (s.indexOf('HS3') >= 0) return 55;
-    if (s.indexOf('H9') >= 0) return 80;
-    if (s.indexOf('H6') >= 0) return 55;
-    if (s.indexOf('H5') >= 0) return 58;
-    return 0;
+  function fuelNumber(value) {
+    if (typeof value === 'string') {
+      value = value.trim();
+      if (!/^\d+(?:\.\d+)?$/.test(value)) return null;
+      value = Number(value);
+    }
+    return typeof value === 'number' && isFinite(value) && value >= 0 ? value : null;
+  }
+  function fuelReading(map, vehicle) {
+    var vi = vehicle || {};
+    var code = String(vi.seriesCode || '').trim().toUpperCase();
+    var name = String(vi.seriesName || '').toUpperCase().replace(/\s+/g, '').replace(/^(?:一汽)?红旗/, '');
+    var model = code || name;
+    var raw = fuelNumber(map.V175 && map.V175.val);
+    var config = vi.defaultVehicleConfigModel;
+    var candidates = [config && config.vehicleInfo, vi];
+    var range = null;
+    for (var i = 0; i < candidates.length; i++) {
+      var c = candidates[i]; if (!c) continue;
+      var lo = fuelNumber(c.tankMin), hi = fuelNumber(c.tankMax);
+      if (lo !== null && hi !== null && hi > lo) { range = [lo, hi]; break; }
+    }
+    if (!range) {
+      if (/^(?:HS5|HS5LOW|HS5MID|C255)$/.test(model) || (!code && /^HS5(?:\D|$)/.test(name))) range = [4, 61];
+      else if (model === 'C25510') range = [4, 57.6];
+      else if (model === 'H5') range = [0.7, 59.6];
+      else if (model === 'HS7') range = [4.5, 71];
+      else if (model === 'H9') range = [4, 59];
+    }
+    var litres = raw, fraction = null;
+    if (model === 'H5') {
+      // Legacy H5 reports a 15-step gauge, not a volume. HS5 never uses this path.
+      var level = fuelNumber(map.V299 && map.V299.val);
+      if (level === null || level === 0) level = raw;
+      if (level === null || level > 15) return null;
+      fraction = level / 15;
+      litres = range[0] + fraction * (range[1] - range[0]);
+    } else {
+      if (raw === null || raw > 200) return null;
+      if (range) fraction = (raw - range[0]) / (range[1] - range[0]);
+    }
+    // An unavailable calibration is not an empty tank. Do not guess a percentage.
+    return { litres: Math.round(litres), pct: fraction === null ? null : Math.round(Math.min(1, Math.max(0, fraction)) * 100) };
+  }
+  function renderFuel(map) {
+    var fuel = fuelReading(map, S.vehicle), pct = fuel && fuel.pct;
+    var card = $('fuel-card'), label = $('s-oil-pct'), fill = $('s-oil-fill');
+    $('s-oil').textContent = fuel ? fuel.litres + 'L' : '—';
+    if (label) label.textContent = pct == null ? '' : pct + '%';
+    if (fill) {
+      fill.style.width = (pct == null ? 0 : pct) + '%';
+      if (fill.parentNode) fill.parentNode.style.visibility = pct == null ? 'hidden' : '';
+    }
+    if (card) {
+      card.classList.toggle('warn', pct != null && pct >= 15 && pct < 30);
+      card.classList.toggle('low', pct != null && pct < 15);
+    }
+    if (pct != null && pct < 15) {
+      hqNotifyOnce('lowfuel', '油量偏低', '当前油量 ' + fuel.litres + 'L（约 ' + pct + '%），请及时加油', 6 * 3600 * 1000);
+    }
   }
   function applySnapshot(r) {
     if (!r || !r.ok) {
@@ -2727,27 +2789,7 @@
     var mile = numVal(map, 'V015');
     $('s-mile').textContent = mile == null ? '—' : fmtInt(Math.round(mile));
 
-    var oil = numVal(map, 'V176');
-    var oilL = numVal(map, 'V054');
-    var fuelCard = $('fuel-card'), oilPct = $('s-oil-pct'), oilFill = $('s-oil-fill');
-    if (oil == null && oilL == null) {
-      $('s-oil').textContent = '—';
-      if (oilPct) oilPct.textContent = '';
-      if (oilFill) oilFill.style.width = '0%';
-      if (fuelCard) fuelCard.classList.remove('warn', 'low');
-    } else {
-      $('s-oil').textContent = oilL != null ? (Number(oilL).toFixed(1) + 'L') : (Math.round(oil) + '%');
-      var tankL = tankCapacityL(S.vehicle && S.vehicle.seriesName);
-      var pct = null;
-      if (oilL != null && tankL > 0) pct = Math.max(0, Math.min(100, Math.round(Number(oilL) / tankL * 100)));
-      else if (oil != null) pct = Math.max(0, Math.min(100, Math.round(oil)));
-      if (oilPct) oilPct.textContent = (oilL != null && pct != null) ? (pct + '%') : '';
-      if (oilFill) oilFill.style.width = (pct != null ? pct : 0) + '%';
-      if (fuelCard) {
-        fuelCard.classList.toggle('warn', pct != null && pct < 30 && pct >= 15);
-        fuelCard.classList.toggle('low', pct != null && pct < 15);
-      }
-    }
+    renderFuel(map);
 
     var tireKeys = ['V021', 'V022', 'V023', 'V024'];
     var tires = [null, null, null, null], tireSum = 0, tireCount = 0;
@@ -2759,10 +2801,7 @@
     var avg = tireCount ? round1(tireSum / tireCount) : null;
     $('s-tire').textContent = avg == null ? '—' : avg.toFixed(1);
 
-    // 本地通知：低油量 / 胎压异常
-    if (pct != null && pct > 0 && pct < 15) {
-      hqNotifyOnce('lowfuel', '油量偏低', '当前油量 ' + (oilL != null ? Number(oilL).toFixed(1) + 'L' : Math.round(oil) + '%') + '（约 ' + pct + '%），请及时加油', 6 * 3600 * 1000);
-    }
+    // 本地通知：胎压异常
     if (tires.length === 4) {
       var _tn = ['左前', '右前', '左后', '右后'], _bad = '';
       for (var _ti = 0; _ti < 4; _ti++) if (tires[_ti] != null && (tires[_ti] < 1.8 || tires[_ti] > 3.1)) _bad += (_bad ? ' · ' : '') + _tn[_ti] + ' ' + tires[_ti].toFixed(1) + ' bar';
@@ -3033,6 +3072,8 @@
       if (!vo.length) return;
       var v = vo[0], vi = v.vehicleInfo || {}, rel = v.vehAccRelVo || {};
       S.vehicle = vi;
+      if (!vi.seriesCode && v.seriesCode) vi.seriesCode = v.seriesCode;
+      if (!vi.defaultVehicleConfigModel && v.defaultVehicleConfigModel) vi.defaultVehicleConfigModel = v.defaultVehicleConfigModel;
       applyOfficialCar(vi);
       var brand = vi.brandName || '红旗';
       var series = vi.seriesName || '';
@@ -3472,8 +3513,8 @@
       (sc != null ? '<div class="ts-score ' + scoreCls(sc) + '"><b>' + sc + '</b><span>驾驶评分</span></div>' : '') +
       '</div>';
     // 起终点
-    var hasStart = t.startlongitude != null && t.startlatitude != null;
-    var hasEnd = t.endlongitude != null && t.endlatitude != null;
+    var hasStart = hasMapPoint(t.startlatitude, t.startlongitude);
+    var hasEnd = hasMapPoint(t.endlatitude, t.endlongitude);
     var startGeo = hasStart ? Number(t.startlongitude).toFixed(6) + ', ' + Number(t.startlatitude).toFixed(6) : '未记录坐标';
     var endGeo = hasEnd ? Number(t.endlongitude).toFixed(6) + ', ' + Number(t.endlatitude).toFixed(6) : '未记录坐标';
     h += '<div class="ts-card">' +
@@ -3540,31 +3581,32 @@
     openSheet(h);
     $('ts-close').addEventListener('click', closeSheet);
     function fillTripPlace(id, lat, lng, fallback) {
+      var el = $(id);
+      if (!el) return;
+      el.dataset.destination = fallback;
       call('regeo', String(lat), String(lng)).then(function (r) {
-        var el = $(id);
-        if (!el) return;
+        // Another trip may have replaced this sheet before the lookup completed.
+        if ($(id) !== el) return;
         var label = '';
         try {
-          var rj = r && r.ok ? JSON.parse(r.body) : null;
-          var info = regeoInfo(rj && rj.data);
-          label = (info && (info.addr || info.title)) || '';
+          var info = regeoInfo((bodyOf(r) || {}).data);
+          label = mapLabel(info.addr) || mapLabel(info.title);
         } catch (e) {}
-        el.textContent = label || fallback;
+        if (!label || label === '车辆位置' || label === '车辆定位') label = fallback;
+        el.dataset.destination = label;
+        el.textContent = label;
       });
     }
-    if (hasStart) fillTripPlace('ts-start-place', t.startlatitude, t.startlongitude, '起点位置');
-    if (hasEnd) fillTripPlace('ts-end-place', t.endlatitude, t.endlongitude, '终点位置');
+    if (hasStart) fillTripPlace('ts-start-place', t.startlatitude, t.startlongitude, '行程起点');
+    if (hasEnd) fillTripPlace('ts-end-place', t.endlatitude, t.endlongitude, '行程终点');
     var maps = document.querySelectorAll('.ts-map');
     for (var m = 0; m < maps.length; m++) {
-      (function (b) {
-        b.addEventListener('click', function () {
-          var isS = b.dataset.map === 's';
-          var lat = isS ? t.startlatitude : t.endlatitude;
-          var lng = isS ? t.startlongitude : t.endlongitude;
-          if (lat == null || lng == null) { toast('该行程未记录坐标'); return; }
-          try { N.openMap(String(lat), String(lng)); } catch (e) {}
-        });
-      })(maps[m]);
+      maps[m].addEventListener('click', function () {
+        var start = this.dataset.map === 's';
+        var el = $(start ? 'ts-start-place' : 'ts-end-place');
+        openDestination(start ? t.startlatitude : t.endlatitude, start ? t.startlongitude : t.endlongitude,
+          el && el.dataset.destination, '', start ? '行程起点' : '行程终点');
+      });
     }
   }
 
@@ -4331,8 +4373,7 @@
   }
   function mapOpenExternal() {
     if (!MAP.car) return;
-    try { N.openMap(MAP.car.lat.toFixed(6), MAP.car.lng.toFixed(6)); }
-    catch (e) { toast('未找到可用的地图应用'); }
+    openDestination(MAP.car.lat.toFixed(6), MAP.car.lng.toFixed(6), '车辆位置');
   }
   async function mapHorn() {
     if (ctrlBusy) { toast('上一条指令执行中，请稍候…'); return; }

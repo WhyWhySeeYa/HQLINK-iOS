@@ -176,10 +176,6 @@ def apply_ui_interaction(web):
     new_main_tel = '''          (String(sp.tel || '').trim() ? '<button class="sos-tel-btn" data-tel="' + esc(sp.tel) + '" data-label="' + esc(sp.name) + ' ' + esc(sp.tel) + '"><svg class="ic"><use href="#i-phone"/></svg><span>' + esc(sp.tel) + '</span></button>' : '<span class="sos-no-tel">暂无电话</span>') +'''
     js = _replace_once(js, old_main_tel, new_main_tel, "String(sp.tel || '').trim() ?", "SOS contact")
 
-    old_sos_map = "if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng)); return; }"
-    new_sos_map = "if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), '车辆定位'); return; }"
-    js = _replace_once(js, old_sos_map, new_sos_map, "name || addr || '目的地'", "SOS map destination label")
-
     old_action_tel = "    bar.setAttribute('data-tel', sel.spot.tel);\n    bar.setAttribute('data-label', sel.spot.name + ' ' + sel.spot.tel);"
     new_action_tel = "    var selectedTel = String(sel.spot.tel || '').trim();\n    bar.setAttribute('data-tel', selectedTel);\n    bar.setAttribute('data-label', sel.spot.name + (selectedTel ? ' ' + selectedTel : ''));\n    var callBtn = $('sos-act-call');\n    if (callBtn) { callBtn.classList.toggle('hidden', !selectedTel); callBtn.disabled = !selectedTel; }"
     js = _replace_once(js, old_action_tel, new_action_tel, "var selectedTel = String(sel.spot.tel", "SOS action phone visibility")

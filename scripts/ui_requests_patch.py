@@ -150,10 +150,6 @@ def apply_ui_requests(web):
         "    applyAboutVisibility();\n    var _brandTap = { n: 0, t: 0 };\n    var _brandArea = document.querySelector('.app .top-l');\n    if (_brandArea) _brandArea.addEventListener('click', function () {\n      var _now = Date.now();\n      if (_now - _brandTap.t > 1200) _brandTap.n = 0;\n      _brandTap.n++; _brandTap.t = _now;\n      if (_brandTap.n >= 3) {\n        _brandTap.n = 0;\n        try { localStorage.setItem('hqlink_about_unlocked', '1'); } catch (e) {}\n        applyAboutVisibility();\n        toast('已显示「关于红旗LINK」');\n      }\n    });\n    $('me-about').addEventListener('click', openAboutSheet);",
         "applyAboutVisibility();", "brand triple-tap and about visibility")
     js = _replace_once(js,
-        "      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), '车辆定位'); return; }",
-        "      var name = el.getAttribute('data-name') || '';\n      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), name || addr || '目的地'); return; }",
-        "name || addr || '目的地'", "SOS map destination name")
-    js = _replace_once(js,
         "'<button class=\"sos-addr\" data-addr=\"' + esc(sp2.addr) + '\" data-lat=\"' + sp2.lat + '\" data-lng=\"' + sp2.lng + '\">'",
         "'<button class=\"sos-addr\" data-name=\"' + esc(sp2.name) + '\" data-addr=\"' + esc(sp2.addr) + '\" data-lat=\"' + sp2.lat + '\" data-lng=\"' + sp2.lng + '\">'",
         "data-name=\"' + esc(sp2.name)", "SOS search spot name")
