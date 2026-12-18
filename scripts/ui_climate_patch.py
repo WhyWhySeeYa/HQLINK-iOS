@@ -25,10 +25,10 @@ def apply_ui_climate(web):
           <div class="onekey-copy"><b>一键启动</b><span id="onekey-sub">一键启动车辆并开启空调 · 24°C · 3档</span></div>
           <button type="button" class="onekey-edit" id="onekey-edit">设置</button>
         </div>
-        <div class="onekey-meta">
+        <button type="button" class="onekey-meta" id="onekey-climate" aria-label="调整空调温度和风量">
           <div class="onekey-metric"><span>目标温度</span><b><span id="onekey-temp">24</span><small>°C</small></b></div>
           <div class="onekey-metric"><span>风量档位</span><b><span id="onekey-fan">3 档</span></b></div>
-        </div>
+        </button>
         <div class="onekey-btns">
           <button type="button" class="onekey-main" id="onekey-main"><svg class="ic"><use href="#i-power"/></svg><span id="onekey-main-tx">一键启动</span></button>
           <button type="button" class="onekey-sec" id="onekey-sec"><span id="onekey-sec-tx">仅开空调</span></button>
@@ -40,6 +40,19 @@ def apply_ui_climate(web):
         with open(idx, "w", encoding="utf-8") as f:
             f.write(html)
         print("climate patch: one-key card inserted")
+    old_meta = '''        <div class="onekey-meta">
+          <div class="onekey-metric"><span>目标温度</span><b><span id="onekey-temp">24</span><small>°C</small></b></div>
+          <div class="onekey-metric"><span>风量档位</span><b><span id="onekey-fan">3 档</span></b></div>
+        </div>'''
+    new_meta = '''        <button type="button" class="onekey-meta" id="onekey-climate" aria-label="调整空调温度和风量">
+          <div class="onekey-metric"><span>目标温度</span><b><span id="onekey-temp">24</span><small>°C</small></b></div>
+          <div class="onekey-metric"><span>风量档位</span><b><span id="onekey-fan">3 档</span></b></div>
+        </button>'''
+    if old_meta in html:
+        html = html.replace(old_meta, new_meta, 1)
+        with open(idx, "w", encoding="utf-8") as f:
+            f.write(html)
+        print("climate patch: climate panel made clickable")
 
     app = os.path.join(web, "app.js")
     with open(app, encoding="utf-8") as f:
@@ -283,8 +296,12 @@ def apply_ui_climate(web):
         "sendControlCmd(op, type, label)", "runControl climate dispatch")
     js = _replace_once(js,
         "    $('tire-card').addEventListener('click', openTireSheet);",
-        "    $('tire-card').addEventListener('click', openTireSheet);\n    $('onekey-main').addEventListener('click', oneKeyTapMain);\n    $('onekey-sec').addEventListener('click', oneKeyTapSec);\n    $('onekey-edit').addEventListener('click', openClimateSheet);",
-        "oneKeyTapMain", "one-key bindings")
+        "    $('tire-card').addEventListener('click', openTireSheet);\n    $('onekey-main').addEventListener('click', oneKeyTapMain);\n    $('onekey-sec').addEventListener('click', oneKeyTapSec);\n    $('onekey-edit').addEventListener('click', openClimateSheet);\n    $('onekey-climate').addEventListener('click', openClimateSheet);",
+        "$('onekey-main').addEventListener", "one-key bindings")
+    js = _replace_once(js,
+        "    $('onekey-edit').addEventListener('click', openClimateSheet);",
+        "    $('onekey-edit').addEventListener('click', openClimateSheet);\n    $('onekey-climate').addEventListener('click', openClimateSheet);",
+        "$('onekey-climate').addEventListener", "climate panel binding")
 
     with open(app, "w", encoding="utf-8") as f:
         f.write(js)

@@ -137,3 +137,8 @@ main#pages{padding:3px 15px 0;background:var(--bg);overscroll-behavior-y:contain
 .qbtn.busy,.chip-btn.busy{opacity:1!important;pointer-events:none}
 .qbtn.busy .ic,.chip-btn.busy .ic{animation:control-busy-flash .72s ease-in-out infinite!important;background:#fff2f3!important;color:var(--red)!important;border-color:#efb9c0!important}
 .qbtn.busy>span{color:var(--red)!important;font-weight:750}
+
+/* Clickable climate panel + hidden-about list divider */
+button.onekey-meta{width:100%;padding:0;border:0;background:transparent;font-family:inherit;color:inherit;text-align:left;cursor:pointer;-webkit-appearance:none;appearance:none}
+button.onekey-meta:active{opacity:.7}
+.row.row-last{border-bottom:0}

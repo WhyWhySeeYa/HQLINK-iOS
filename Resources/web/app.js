@@ -374,6 +374,8 @@
     var unlocked = false;
     try { unlocked = localStorage.getItem('hqlink_about_unlocked') === '1'; } catch (e) {}
     row.classList.toggle('hidden', !unlocked);
+    var upd = $('me-update');
+    if (upd) upd.classList.toggle('row-last', !unlocked);
   }
   function buildCtrl() {
     var info = S.capInfo;
@@ -4587,6 +4589,10 @@
     $('sv-drive-detail').addEventListener('click', openDrivePage);
     $('drive-entry').addEventListener('click', openDrivePage);
     $('tire-card').addEventListener('click', openTireSheet);
+    $('onekey-main').addEventListener('click', oneKeyTapMain);
+    $('onekey-sec').addEventListener('click', oneKeyTapSec);
+    $('onekey-edit').addEventListener('click', openClimateSheet);
+    $('onekey-climate').addEventListener('click', openClimateSheet);
     $('svc-charge-map').addEventListener('click', svcOpenNearby);
     $('svc-act-scan').addEventListener('click', svcScanCharge);
     $('svc-act-nearby').addEventListener('click', svcOpenNearby);

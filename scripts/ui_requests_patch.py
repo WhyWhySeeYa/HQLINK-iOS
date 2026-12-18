@@ -87,6 +87,8 @@ def apply_ui_requests(web):
     var unlocked = false;
     try { unlocked = localStorage.getItem('hqlink_about_unlocked') === '1'; } catch (e) {}
     row.classList.toggle('hidden', !unlocked);
+    var upd = $('me-update');
+    if (upd) upd.classList.toggle('row-last', !unlocked);
   }
   function buildCtrl() {
     var info = S.capInfo;
@@ -127,6 +129,10 @@ def apply_ui_requests(web):
 
     with open(app, encoding="utf-8") as f:
         js = f.read()
+    js = _replace_once(js,
+        "    row.classList.toggle('hidden', !unlocked);\n  }",
+        "    row.classList.toggle('hidden', !unlocked);\n    var upd = $('me-update');\n    if (upd) upd.classList.toggle('row-last', !unlocked);\n  }",
+        "upd.classList.toggle('row-last'", "about visibility divider")
     js = _replace_once(js,
         "      S.ctrlRecent[type] = { op: op, t: Date.now() };",
         "      recordCtrlUsage(type);\n      S.ctrlRecent[type] = { op: op, t: Date.now() };",
