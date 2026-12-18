@@ -90,11 +90,19 @@ def apply_ui_climate(web):
       var rp = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '20': '1' }));
       if (rp && rp.expired) return rp;
       if (!rp || !rp.ok) return rp;
-      // 2) 单独下发温度
+      // 2) 单独下发温度（官方温度值通常带一位小数，如 26.0；失败再回退整数格式）
       await hqSleep(1200);
-      var rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
+      var tNum = parseFloat(wantT);
+      var tVal = isNaN(tNum) ? wantT : tNum.toFixed(1);
+      var rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', tVal] }));
       if (rt && rt.expired) return rt;
-      if (rt && !rt.ok && /0021/.test(rt.msg || '')) { await hqSleep(2500); rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] })); }
+      if (rt && !rt.ok) {
+        if (/0021/.test(rt.msg || '')) { await hqSleep(2500); rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', tVal] })); }
+        if (rt && !rt.ok && tVal !== wantT) {
+          await hqSleep(1000);
+          rt = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
+        }
+      }
       // 3) 单独下发风量
       await hqSleep(1000);
       var rf = await call('control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] }));
