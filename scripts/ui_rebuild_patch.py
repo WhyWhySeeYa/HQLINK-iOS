@@ -15,8 +15,20 @@ def _sync(src, dst):
 def _replace_function(path, name, next_name, replacement, marker):
     with open(path, encoding="utf-8") as f:
         src = f.read()
-    begin = src.index("  function " + name + "(")
-    end = src.index("  function " + next_name + "(", begin)
+    needle = "  function " + name + "("
+    next_needle = "  function " + next_name + "("
+    if needle not in src:
+        if marker in src:
+            print("app.js: " + name + " already rebuilt")
+            return
+        pos = src.index(next_needle)
+        src = src[:pos] + replacement + src[pos:]
+        with open(path, "w", encoding="utf-8") as f:
+            f.write(src)
+        print("app.js: inserted " + name)
+        return
+    begin = src.index(needle)
+    end = src.index(next_needle, begin)
     if marker not in src[begin:end]:
         src = src[:begin] + replacement + src[end:]
         with open(path, "w", encoding="utf-8") as f:

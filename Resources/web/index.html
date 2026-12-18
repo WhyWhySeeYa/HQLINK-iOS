@@ -25,6 +25,8 @@
 
 
 
+
+
 </head>
 <body>
 
@@ -185,6 +187,22 @@
           <div class="hstat"><b id="s-mile">—</b><span>总里程 km</span></div>
           <div class="hstat hstat-fuel" id="fuel-card"><div class="fuel-top"><b id="s-oil">—</b><em id="s-oil-pct"></em></div><div class="fuel-track"><i id="s-oil-fill"></i></div><span>油量</span></div>
           <button type="button" class="hstat tire-hstat" id="tire-card" aria-label="查看四轮胎压"><b id="s-tire">—</b><span>四轮胎压 · 点击查看</span></button>
+        </div>
+      </section>
+
+      <section class="onekey-card" id="onekey-card" aria-label="一键启动与空调">
+        <div class="onekey-head">
+          <span class="onekey-ico"><svg class="ic"><use href="#i-power"/></svg></span>
+          <div class="onekey-copy"><b>一键启动</b><span id="onekey-sub">一键启动车辆并开启空调 · 24°C · 3档</span></div>
+          <button type="button" class="onekey-edit" id="onekey-edit">设置</button>
+        </div>
+        <div class="onekey-meta">
+          <div class="onekey-metric"><span>目标温度</span><b><span id="onekey-temp">24</span><small>°C</small></b></div>
+          <div class="onekey-metric"><span>风量档位</span><b><span id="onekey-fan">3 档</span></b></div>
+        </div>
+        <div class="onekey-btns">
+          <button type="button" class="onekey-main" id="onekey-main"><svg class="ic"><use href="#i-power"/></svg><span id="onekey-main-tx">一键启动</span></button>
+          <button type="button" class="onekey-sec" id="onekey-sec"><span id="onekey-sec-tx">仅开空调</span></button>
         </div>
       </section>
 

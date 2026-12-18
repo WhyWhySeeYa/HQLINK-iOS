@@ -202,6 +202,9 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "control":
             handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3))
 
+        case "controlAir":
+            handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3), air: true)
+
         case "notify":
             // 本地通知：args = [title, body, tag, cbId]
             let cb = s(a, 3)
@@ -522,9 +525,9 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
 
     // MARK: - 控车（下发 + 轮询结果）
 
-    private func handleControl(op: String, opType: String, ext: String, cb: String) {
+    private func handleControl(op: String, opType: String, ext: String, cb: String, air: Bool = false) {
         let extJson = ext.isEmpty ? "{}" : ext
-        api.control(op, opType, extJson) { [weak self] r in
+        let finish: (HQResult) -> Void = { [weak self] r in
             guard let self = self else { return }
             if !r.ok {
                 self.reply(cb, r.dict())
@@ -568,6 +571,11 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
                                      "msg": "指令已下发，车辆长时间无响应（可能已离线）"])
                 }
             }
+        }
+        if air {
+            api.airControl(op, opType, extJson, completion: finish)
+        } else {
+            api.control(op, opType, extJson, completion: finish)
         }
     }
 }
