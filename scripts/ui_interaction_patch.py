@@ -178,7 +178,7 @@ def apply_ui_interaction(web):
 
     old_sos_map = "if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng)); return; }"
     new_sos_map = "if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), '车辆定位'); return; }"
-    js = _replace_once(js, old_sos_map, new_sos_map, "N.openMap(String(lat), String(lng), '车辆定位')", "SOS map destination label")
+    js = _replace_once(js, old_sos_map, new_sos_map, "name || addr || '目的地'", "SOS map destination label")
 
     old_action_tel = "    bar.setAttribute('data-tel', sel.spot.tel);\n    bar.setAttribute('data-label', sel.spot.name + ' ' + sel.spot.tel);"
     new_action_tel = "    var selectedTel = String(sel.spot.tel || '').trim();\n    bar.setAttribute('data-tel', selectedTel);\n    bar.setAttribute('data-label', sel.spot.name + (selectedTel ? ' ' + selectedTel : ''));\n    var callBtn = $('sos-act-call');\n    if (callBtn) { callBtn.classList.toggle('hidden', !selectedTel); callBtn.disabled = !selectedTel; }"

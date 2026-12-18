@@ -1011,6 +1011,7 @@
     bar.setAttribute('data-label', sel.spot.name + (selectedTel ? ' ' + selectedTel : ''));
     var callBtn = $('sos-act-call');
     if (callBtn) { callBtn.classList.toggle('hidden', !selectedTel); callBtn.disabled = !selectedTel; }
+    bar.setAttribute('data-name', sel.spot.name);
     bar.setAttribute('data-addr', sel.spot.addr);
     bar.setAttribute('data-lat', sel.spot.lat);
     bar.setAttribute('data-lng', sel.spot.lng);
@@ -1063,7 +1064,7 @@
               '<div class="sos-opt-tt"><b>' + esc(sp2.name) + '</b><span><i class="sos-kind k-cat">' + esc(cat2.name) + '</i>' + (sp2.kind ? '<i class="sos-kind k-' + sp2.kind + '">' + (sp2.kind === 'life' ? '寿险' : '车险') + '</i>' : '') + esc(sp2.tag || '') + (j2 === 0 ? '<i class="sos-rec">最近推荐</i>' : '') + '</span></div>' +
               '<span class="sos-dist">' + (it2.dist ? '<i>' + (it2.road ? '驾车' : '直线') + '</i><b>' + esc(it2.dist) + '</b>' : '<i>距离未知</i>') + '</span>' +
             '</div>' +
-            '<button class="sos-addr" data-addr="' + esc(sp2.addr) + '" data-lat="' + sp2.lat + '" data-lng="' + sp2.lng + '">' +
+            '<button class="sos-addr" data-name="' + esc(sp2.name) + '" data-addr="' + esc(sp2.addr) + '" data-lat="' + sp2.lat + '" data-lng="' + sp2.lng + '">' +
               '<svg class="ic"><use href="#i-pin"/></svg><span>' + esc(sp2.addr) + '</span><svg class="ic chev"><use href="#i-chev"/></svg>' +
             '</button>' +
             '<div class="sos-opt-foot">' +
@@ -1119,7 +1120,7 @@
           '<div class="sos-opt-tt"><b>' + esc(sp.name) + '</b><span>' + (sp.kind ? '<i class="sos-kind k-' + sp.kind + '">' + (sp.kind === 'life' ? '寿险' : '车险') + '</i>' : '') + esc(sp.tag || '') + (j === 0 ? '<i class="sos-rec">最近推荐</i>' : '') + '</span></div>' +
           '<span class="sos-dist">' + (it.dist ? '<i>' + (it.road ? '驾车' : '直线') + '</i><b>' + esc(it.dist) + '</b>' : '<i>距离未知</i>') + '</span>' +
         '</div>' +
-        '<button class="sos-addr" data-addr="' + esc(sp.addr) + '" data-lat="' + sp.lat + '" data-lng="' + sp.lng + '">' +
+        '<button class="sos-addr" data-name="' + esc(sp.name) + '" data-addr="' + esc(sp.addr) + '" data-lat="' + sp.lat + '" data-lng="' + sp.lng + '">' +
           '<svg class="ic"><use href="#i-pin"/></svg><span>' + esc(sp.addr) + '</span><svg class="ic chev"><use href="#i-chev"/></svg>' +
         '</button>' +
         '<div class="sos-opt-foot">' +
@@ -1160,10 +1161,11 @@
   }
   function sosOpenAddress(el) {
     var addr = el.getAttribute('data-addr') || '';
+    var name = el.getAttribute('data-name') || '';
     var lat = el.getAttribute('data-lat'), lng = el.getAttribute('data-lng');
     try {
-      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), '车辆定位'); return; }
-      if (N && N.openMapSearch) { N.openMapSearch(addr); return; }
+      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), name || addr || '目的地'); return; }
+      if (N && N.openMapSearch) { N.openMapSearch(name || addr); return; }
       if (N && N.openMap) { N.openMap('', ''); return; }
       toast(addr || '暂无地址');
     } catch (e) { toast(addr || '打开地图失败'); }
