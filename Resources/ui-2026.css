@@ -213,3 +213,84 @@ body{
 
 /* ---------- Toast ---------- */
 .toast{ border-radius:999px; font-weight:700; }
+
+/* ============================================================
+   UI 2026.2 · 结构重构
+   1) 车辆状态胶囊行（新增，实时反映车锁/车窗/天窗/后备箱/空调）
+   2) 快捷控车 Bento：解锁/锁车 大磁贴 + 其余圆形钮 + 深色「全部控制」通栏
+   3) 登录页居中编排
+   ============================================================ */
+
+/* ---------- 车辆状态胶囊行 ---------- */
+.carstate{
+  display:flex; gap:8px; margin:14px 2px 0; padding:2px 0;
+  overflow-x:auto; scrollbar-width:none;
+}
+.carstate::-webkit-scrollbar{ display:none; }
+.cs-chip{
+  flex:none; display:inline-flex; align-items:center; gap:5px;
+  padding:8px 12px; border-radius:999px; white-space:nowrap;
+  background:rgba(255,255,255,.62); border:1px solid rgba(255,255,255,.86);
+  font-size:11.5px; font-weight:700; color:#44546c;
+  box-shadow:0 8px 16px -14px rgba(24,42,78,.4), inset 0 1px 0 rgba(255,255,255,.9);
+}
+.cs-chip .ic{ width:14px; height:14px; color:#6f7f96; }
+.cs-chip.ok .ic{ color:#1d9a5b; }
+.cs-chip.warn{ background:rgba(255,244,236,.86); border-color:rgba(255,214,178,.9); color:#b8600a; }
+.cs-chip.warn .ic{ color:#e07a12; }
+.cs-chip.run{ background:rgba(236,245,255,.86); border-color:rgba(188,220,255,.9); color:#1e5aa8; }
+.cs-chip.run .ic{ color:#2b74d6; }
+
+/* ---------- 快捷控车 Bento ---------- */
+.ctrl-v2 .ctrl-head{ padding:0 6px; }
+.ctrl-duo{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:18px; }
+.ctrl-duo.one{ grid-template-columns:1fr; }
+.big-tile{
+  flex-direction:row; align-items:center; justify-content:center; gap:10px;
+  height:76px; padding:0 8px; border-radius:26px;
+  background:linear-gradient(165deg,#ffffff 0%,#eef3fb 100%);
+  border:1px solid rgba(255,255,255,.96);
+  box-shadow:0 16px 30px -20px rgba(24,42,78,.46), inset 0 1px 0 #fff;
+  font-size:15.5px; font-weight:800; color:#12213d; letter-spacing:.2px;
+}
+.big-tile .ic{
+  width:44px; height:44px; padding:12px; border-radius:50%;
+  background:rgba(13,26,47,.06); color:#22314e; border:0; box-shadow:none;
+}
+.big-tile:active{ transform:scale(.96); }
+.big-tile.on{
+  background:linear-gradient(165deg,#fff8f7 0%,#ffece9 100%);
+  border-color:rgba(255,208,202,.9);
+}
+.big-tile.on .ic{ background:#0b1730; color:#fff; box-shadow:0 10px 18px -10px rgba(13,26,47,.55); }
+.big-tile.warn{ color:#b8600a; }
+.big-tile.warn .ic{ background:#fff7ee; color:#e07a12; box-shadow:none; }
+
+.ctrl-v2 .qgrid{
+  grid-template-columns:repeat(auto-fit, minmax(58px, 1fr));
+  gap:16px 2px; margin-top:18px;
+}
+.ctrl-v2 .qgrid .qbtn .ic{ width:50px; height:50px; padding:14px; }
+
+.ctrl-v2 .ctrl-all{
+  display:flex; flex-direction:row; align-items:center; justify-content:center; gap:8px;
+  height:50px; margin-top:18px; border-radius:20px;
+  background:linear-gradient(180deg,#1b2a48 0%,#0b1730 100%);
+  color:#fff; font-size:13.5px; font-weight:800; letter-spacing:.3px;
+  box-shadow:0 18px 28px -18px rgba(11,23,48,.65), inset 0 1px 0 rgba(255,255,255,.18);
+}
+.ctrl-v2 .ctrl-all .ic{
+  width:18px; height:18px; padding:0; border-radius:0;
+  background:transparent; color:#fff; border:0; box-shadow:none;
+}
+.ctrl-v2 .ctrl-all span{ white-space:nowrap; }
+.ctrl-v2 .ctrl-all:active{ transform:scale(.985); }
+
+/* ---------- 登录页：居中编排 ---------- */
+.login-top{
+  display:flex; flex-direction:column; align-items:center; text-align:center;
+  padding:calc(78px + env(safe-area-inset-top, 0px)) 6px 26px;
+}
+.login-top .logo{ margin-left:auto; margin-right:auto; width:84px; height:84px; border-radius:26px; margin-bottom:20px; }
+.login-top h1{ font-size:34px; letter-spacing:2px; }
+.login-top p{ margin-top:8px; font-size:13.5px; color:var(--ink2); }

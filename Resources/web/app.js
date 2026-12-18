@@ -299,22 +299,53 @@
       '<svg class="ic"><use href="#' + q.icon + '"/></svg><span>' + esc(q.label) + '</span></button>';
   }
 
+  function renderCarState() {
+    var el = $('carstate-row'); if (!el) return;
+    if (!S.loggedIn || !S.snap) { el.innerHTML = ''; return; }
+    var parts = S.parts || {};
+    var items = [];
+    items.push({ warn: !S.locked, icon: 'i-lock', text: S.locked ? '已锁车' : '未锁车' });
+    items.push({ warn: !!parts.windowsOpen, icon: 'i-window', text: parts.windowsOpen ? '车窗开启' : '车窗关闭' });
+    items.push({ warn: !!parts.sunroofOpen, icon: 'i-sunroof', text: parts.sunroofOpen ? '天窗开启' : '天窗关闭' });
+    items.push({ warn: !!parts.trunkOpen, icon: 'i-trunk', text: parts.trunkOpen ? '后备箱开启' : '后备箱关闭' });
+    items.push({ run: !!S.acOn, icon: 'i-ac', text: S.acOn ? '空调开启' : '空调关闭' });
+    if (S.engineOn) items.push({ run: true, icon: 'i-power', text: '引擎运行' });
+    var h = '';
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      h += '<span class="cs-chip' + (it.warn ? ' warn' : (it.run ? ' run' : ' ok')) + '"><svg class="ic"><use href="#' + it.icon + '"/></svg>' + it.text + '</span>';
+    }
+    el.innerHTML = h;
+  }
   function buildCtrl() {
     var info = S.capInfo;
     var feats = info ? info.features : {};
     if (!info) { for (var i = 0; i < capBase().length; i++) feats[capBase()[i]] = true; }
     var quick = quickFor(feats);
     quick = quick.filter(function (q) { return q.more || !q.type || itemSupported(q, info); });
-    quick.push({ more: true, label: '全部控制', icon: 'i-sliders' });
     var badge = info
       ? (info.matched ? ('已适配 ' + info.supported.length + ' 项') : '按基础配置适配')
       : '读取车型配置…';
-    var h = '<div class="glass ctrl-card">' +
-      '<div class="ctrl-head"><div class="ctrl-title">远程控制</div>' +
-      '<button class="ctrl-hint cap-badge" data-cap="1"><svg class="ic"><use href="#i-check"/></svg><span>' + esc(badge) + '</span></button></div>' +
-      '<div class="qgrid">';
-    for (var q = 0; q < quick.length; q++) h += qbtnHtml(quick[q]);
-    h += '</div></div>';
+    var duo = quick.slice(0, 2), rest = quick.slice(2);
+    var h = '<div class="glass ctrl-card ctrl-v2">' +
+      '<div class="ctrl-head"><div class="ctrl-title">快捷控车</div>' +
+      '<button class="ctrl-hint cap-badge" data-cap="1"><svg class="ic"><use href="#i-check"/></svg><span>' + esc(badge) + '</span></button></div>';
+    if (duo.length) {
+      h += '<div class="ctrl-duo' + (duo.length === 1 ? ' one' : '') + '">';
+      for (var d = 0; d < duo.length; d++) {
+        var qd = duo[d];
+        h += '<button class="qbtn big-tile" data-op="' + qd.op + '" data-type="' + qd.type + '" data-label="' + esc(qd.label) + '"' + (qd.toggle ? ' data-toggle="1"' : '') + '>' +
+          '<svg class="ic"><use href="#' + qd.icon + '"/></svg><span>' + esc(qd.label) + '</span></button>';
+      }
+      h += '</div>';
+    }
+    if (rest.length) {
+      h += '<div class="qgrid">';
+      for (var r = 0; r < rest.length; r++) h += qbtnHtml(rest[r]);
+      h += '</div>';
+    }
+    h += '<button class="qbtn more ctrl-all" id="btn-allctrl"><svg class="ic"><use href="#i-sliders"/></svg><span>全部控制</span></button>';
+    h += '</div>';
     $('ctrl-wrap').innerHTML = h;
   }
 
@@ -2762,6 +2793,7 @@
   }
 
   function updateCtrlState() {
+    renderCarState();
     var btns = document.querySelectorAll('.qbtn[data-op],.chip-btn[data-op]');
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i], type = b.dataset.type, op = b.dataset.op, mode = '';
