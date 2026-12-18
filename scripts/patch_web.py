@@ -191,3 +191,7 @@ apply_ui_climate(web)
 # ---- iOS 补丁（v0.0.0.35）：常用功能排序/服务栅格居中/控车反馈/关于入口隐藏 ----
 from ui_requests_patch import apply_ui_requests
 apply_ui_requests(web)
+
+# ---- iOS 补丁（v0.0.0.49）：驾驶数据页面优化 ----
+from ui_drive_patch import apply_ui_drive
+apply_ui_drive(web)

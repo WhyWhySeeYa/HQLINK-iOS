@@ -3183,6 +3183,33 @@
     if (rs[1] && rs[1].ok) {
       var h = firstResult(bodyOf(rs[1]));
       if (h) {
+        var d0 = S.drive || {};
+        if (h.travelOdograph == null || isNaN(Number(h.travelOdograph))) {
+          var kmv = d0.totalMileage != null ? d0.totalMileage : (d0.travelOdograph != null ? d0.travelOdograph : d0.mileage);
+          if (kmv != null && !isNaN(Number(kmv))) h.travelOdograph = Number(kmv);
+        }
+        function _deepDriveNum(obj, keys, depth) {
+          if (!obj || typeof obj !== 'object' || depth > 4) return null;
+          for (var k in obj) {
+            if (!Object.prototype.hasOwnProperty.call(obj, k)) continue;
+            if (keys.indexOf(k) >= 0 && obj[k] != null && obj[k] !== '' && !isNaN(Number(obj[k]))) return Number(obj[k]);
+          }
+          for (var k2 in obj) {
+            if (!Object.prototype.hasOwnProperty.call(obj, k2)) continue;
+            if (obj[k2] && typeof obj[k2] === 'object') {
+              var dv = _deepDriveNum(obj[k2], keys, depth + 1);
+              if (dv != null) return dv;
+            }
+          }
+          return null;
+        }
+        if (h.travelNum == null || isNaN(Number(h.travelNum))) {
+          var tn = ['travelNum', 'totalTravelNum', 'totalTrips', 'tripNum', 'totalNumber', 'driveNum', 'travelCount', 'totalCount'];
+          var tv = _deepDriveNum(h, tn, 0);
+          if (tv == null) tv = _deepDriveNum(bodyOf(rs[1]), tn, 0);
+          if (tv == null) tv = _deepDriveNum(d0, tn, 0);
+          if (tv != null) h.travelNum = tv;
+        }
         S.drv.hist = h;
         S.drv.loaded = true;
         $('sv-score').textContent = num(h.score, 1);
@@ -3260,6 +3287,10 @@
     S.drv.page = page;
     S.drv.hasMore = arr.length >= 10;
     renderDriveList();
+    setTimeout(function () {
+      var b = $('drv-body');
+      if (S.drv.open && b && S.drv.hasMore && !S.drv.listLoading && b.scrollHeight <= b.clientHeight + 20) loadTrips(S.drv.page + 1, false);
+    }, 80);
   }
 
   function drvTabsHtml() {
@@ -3307,7 +3338,7 @@
         '<span>最高 <b>' + num(t.highestSpeed, 1) + '</b></span>' +
         '<span>油耗 <b>' + num(t.avgFuelConsumer, 1) + '</b></span>' +
       '</div>' +
-      '<div class="trip-foot"><span class="trip-route-ico"><svg class="ic"><use href="#i-route"/></svg>' + routeBrief(t) + '</span><span class="trip-more">详情 ›</span></div>' +
+      '<div class="trip-foot"><span class="trip-route-ico" aria-hidden="true"><svg class="ic"><use href="#i-route"/></svg></span><span class="trip-more">详情 ›</span></div>' +
       '</button>';
   }
 
@@ -3329,7 +3360,7 @@
       for (var i = 0; i < S.drv.list.length; i++) h += tripHtml(S.drv.list[i], i);
       if (S.drv.listError) h += '<div class="drv-foot-note">' + esc(S.drv.listError) + '，<span class="link-btn" id="drv-retry">点击重试</span></div>';
       else if (S.drv.listLoading) h += '<div class="drv-foot-note">正在加载更多…</div>';
-      else if (S.drv.hasMore) h += '<button class="glass btn-more" id="drv-more">加载更早的行程</button>';
+      else if (S.drv.hasMore) h += '<div class="drv-foot-note drv-sentinel" id="drv-sentinel">上拉加载更多…</div>';
       else h += '<div class="drv-foot-note">已加载全部 ' + S.drv.list.length + ' 条历史行程</div>';
     }
     box.innerHTML = h;
@@ -3355,6 +3386,19 @@
     var sc = h && h.score != null ? Number(h.score) : null;
     var ringPct = sc != null ? Math.max(0, Math.min(100, sc)) : 0;
     h += '';
+    function _pickDriveNum(objs, keys) {
+      for (var oi = 0; oi < objs.length; oi++) {
+        var oo = objs[oi]; if (!oo) continue;
+        for (var ki = 0; ki < keys.length; ki++) {
+          var vv = oo[keys[ki]];
+          if (vv != null && vv !== '' && !isNaN(Number(vv))) return Number(vv);
+        }
+      }
+      return null;
+    }
+    var _totKm = _pickDriveNum([h, S.drive], ['travelOdograph', 'totalMileage', 'totalKm', 'mileage', 'travelMileage', 'totalOdograph']);
+    var _totTrips = _pickDriveNum([h, S.drive], ['travelNum', 'totalNumber', 'totalNum', 'tripNum', 'totalTrips', 'driveNum', 'travelCount', 'totalTravelNum', 'totalCount']);
+    if (_totTrips == null && S.drv.hasMore === false && S.drv.list.length) _totTrips = S.drv.list.length;
     var top = '<div class="glass drv-hero">' +
       '<div class="drv-ring" style="background:conic-gradient(#e0303a 0 ' + ringPct + '%, rgba(15,30,60,.08) ' + ringPct + '% 100%)">' +
         '<div class="drv-ring-in"><b>' + (sc != null ? num(sc, 1) : '—') + '</b><span>安全评分</span></div>' +
@@ -3363,8 +3407,8 @@
         '<div class="drv-hero-t">' + (sc != null ? (sc >= 95 ? '驾驶习惯优秀' : (sc >= 85 ? '驾驶习惯良好' : '驾驶习惯待改进')) : '驾驶评分') + '</div>' +
         '<div class="drv-comment">' + esc((h && h.comment) || '暂无驾驶评价') + '</div>' +
         '<div class="drv-mini">' +
-          '<span>累计 <b>' + (h ? num(h.travelOdograph, 0) : '—') + '</b> km</span>' +
-          '<span><b>' + (h ? num(h.travelNum, 0) : '—') + '</b> 次行程</span>' +
+          '<span>累计 <b>' + (_totKm != null ? fmtInt(Math.round(_totKm)) : '—') + '</b> km</span>' +
+          '<span><b>' + (_totTrips != null ? fmtInt(Math.round(_totTrips)) : '—') + '</b> 次行程</span>' +
         '</div>' +
       '</div>' +
     '</div>';
@@ -3396,7 +3440,7 @@
       for (var i = 0; i < S.drv.list.length; i++) h += tripHtml(S.drv.list[i], i);
       if (S.drv.listError) h += '<div class="drv-foot-note">' + esc(S.drv.listError) + '，<span class="link-btn" id="drv-retry">点击重试</span></div>';
       else if (S.drv.listLoading) h += '<div class="drv-foot-note">正在加载更多…</div>';
-      else if (S.drv.hasMore) h += '<button class="glass btn-more" id="drv-more">加载更早的行程</button>';
+      else if (S.drv.hasMore) h += '<div class="drv-foot-note drv-sentinel" id="drv-sentinel">上拉加载更多…</div>';
       else h += '<div class="drv-foot-note">已加载全部 ' + S.drv.list.length + ' 条历史行程</div>';
     }
     box.innerHTML = h;
@@ -3428,13 +3472,16 @@
       (sc != null ? '<div class="ts-score ' + scoreCls(sc) + '"><b>' + sc + '</b><span>驾驶评分</span></div>' : '') +
       '</div>';
     // 起终点
-    var hasGeo = t.startlongitude != null && t.endlongitude != null;
+    var hasStart = t.startlongitude != null && t.startlatitude != null;
+    var hasEnd = t.endlongitude != null && t.endlatitude != null;
+    var startGeo = hasStart ? Number(t.startlongitude).toFixed(6) + ', ' + Number(t.startlatitude).toFixed(6) : '未记录坐标';
+    var endGeo = hasEnd ? Number(t.endlongitude).toFixed(6) + ', ' + Number(t.endlatitude).toFixed(6) : '未记录坐标';
     h += '<div class="ts-card">' +
-      '<div class="ts-route-row"><span class="ts-dot s"></span><div><b>起点</b><span>' + (hasGeo ? Number(t.startlongitude).toFixed(6) + ', ' + Number(t.startlatitude).toFixed(6) : '未记录坐标') + '</span></div>' +
-      (hasGeo ? '<button class="ts-map" data-map="s">地图</button>' : '') + '</div>' +
+      '<div class="ts-route-row"><span class="ts-dot s"></span><div><b class="ts-place" id="ts-start-place">' + (hasStart ? '正在获取起点位置…' : '起点位置未记录') + '</b><span class="ts-geo">' + startGeo + '</span></div>' +
+      (hasStart ? '<button class="ts-map" data-map="s">地图</button>' : '') + '</div>' +
       '<div class="ts-route-line"></div>' +
-      '<div class="ts-route-row"><span class="ts-dot e"></span><div><b>终点</b><span>' + (hasGeo ? Number(t.endlongitude).toFixed(6) + ', ' + Number(t.endlatitude).toFixed(6) : '未记录坐标') + '</span></div>' +
-      (hasGeo ? '<button class="ts-map" data-map="e">地图</button>' : '') + '</div>' +
+      '<div class="ts-route-row"><span class="ts-dot e"></span><div><b class="ts-place" id="ts-end-place">' + (hasEnd ? '正在获取终点位置…' : '终点位置未记录') + '</b><span class="ts-geo">' + endGeo + '</span></div>' +
+      (hasEnd ? '<button class="ts-map" data-map="e">地图</button>' : '') + '</div>' +
       '</div>';
     // 核心指标
     var cells = [
@@ -3492,6 +3539,21 @@
     h += '<button class="btn ghost" id="ts-close">关闭</button>';
     openSheet(h);
     $('ts-close').addEventListener('click', closeSheet);
+    function fillTripPlace(id, lat, lng, fallback) {
+      call('regeo', String(lat), String(lng)).then(function (r) {
+        var el = $(id);
+        if (!el) return;
+        var label = '';
+        try {
+          var rj = r && r.ok ? JSON.parse(r.body) : null;
+          var info = regeoInfo(rj && rj.data);
+          label = (info && (info.addr || info.title)) || '';
+        } catch (e) {}
+        el.textContent = label || fallback;
+      });
+    }
+    if (hasStart) fillTripPlace('ts-start-place', t.startlatitude, t.startlongitude, '起点位置');
+    if (hasEnd) fillTripPlace('ts-end-place', t.endlatitude, t.endlongitude, '终点位置');
     var maps = document.querySelectorAll('.ts-map');
     for (var m = 0; m < maps.length; m++) {
       (function (b) {
@@ -4527,6 +4589,11 @@
       }
     });
     $('drv-back').addEventListener('click', function () { closeDrivePage(); });
+    var drvBodyEl = $('drv-body');
+    if (drvBodyEl) drvBodyEl.addEventListener('scroll', function () {
+      if (!S.drv.open || S.drv.listLoading || !S.drv.hasMore) return;
+      if (drvBodyEl.scrollTop + drvBodyEl.clientHeight >= drvBodyEl.scrollHeight - 140) loadTrips(S.drv.page + 1, false);
+    });
     $('drv-refresh').addEventListener('click', function () {
       toast('正在刷新驾驶数据…');
       S.drv.hist = null; S.drv.week = null; S.drv.month = null; S.drv.year = null;
