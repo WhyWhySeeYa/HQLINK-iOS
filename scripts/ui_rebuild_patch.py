@@ -1,4 +1,4 @@
-"""Apply the v0.0.0.31 full dashboard UI rebuild to copied upstream assets."""
+"""Apply the modern mobility UI patch to copied upstream assets."""
 import os
 
 
@@ -27,32 +27,31 @@ def _replace_function(path, name, next_name, replacement, marker):
 
 
 def apply_ui_rebuild(web, resources):
-    _sync(os.path.join(resources, "ui-rebuild.css"), os.path.join(web, "ui-rebuild.css"))
+    _sync(os.path.join(resources, "ui-modern.css"), os.path.join(web, "ui-modern.css"))
     _sync(os.path.join(resources, "ios-glass.css"), os.path.join(web, "ios-glass.css"))
 
     idx = os.path.join(web, "index.html")
     with open(idx, encoding="utf-8") as f:
         html = f.read()
 
-    # Normalize stylesheet links (older patch steps temporarily add ui-2026).
+    # Normalize links left by prior UI iterations.
     for stale in ('<link rel="stylesheet" href="ui-2026.css">',
-                  '<link rel="stylesheet" href="ui-rebuild.css">'):
+                  '<link rel="stylesheet" href="ui-rebuild.css">',
+                  '<link rel="stylesheet" href="ui-modern.css">'):
         html = html.replace(stale, '')
     glass_link = '<link rel="stylesheet" href="ios-glass.css">'
     if glass_link not in html:
-        html = html.replace('</head>', glass_link + '\n<link rel="stylesheet" href="ui-rebuild.css">\n</head>')
+        html = html.replace('</head>', glass_link + '\n<link rel="stylesheet" href="ui-modern.css">\n</head>')
     else:
-        html = html.replace(glass_link, glass_link + '\n<link rel="stylesheet" href="ui-rebuild.css">', 1)
+        html = html.replace(glass_link, glass_link + '\n<link rel="stylesheet" href="ui-modern.css">', 1)
 
-    if 'class="top dashboard-top"' not in html:
-        start = html.index('  <header class="top">')
+    if 'class="top dashboard-top modern-top"' not in html:
+        start = html.index('  <header class="top dashboard-top"') if '  <header class="top dashboard-top"' in html else html.index('  <header class="top">')
         end = html.index('  <button id="up-banner"', start)
-        header = '''  <header class="top dashboard-top">
+        header = '''  <header class="top dashboard-top modern-top">
     <div class="top-row">
       <div class="top-l">
-        <div class="brand-mark" aria-hidden="true">H</div>
         <div class="identity-copy">
-          <div class="brand-eyebrow">HONGQI LINK · CONNECTED</div>
           <div class="welcome-row"><span class="hello" id="h-hello">下午好</span><strong class="name" id="h-name">—</strong></div>
         </div>
       </div>
@@ -74,7 +73,7 @@ def apply_ui_rebuild(web, resources):
         home = '''    <section class="page active dashboard" id="p-car">
       <section class="hero vehicle-card" aria-label="车辆概览">
         <div class="vehicle-topline">
-          <span class="vehicle-kicker">MY HONGQI / VEHICLE</span>
+          <span class="vehicle-kicker">我的爱车</span>
           <div class="chip" id="c-chip"><i></i><span id="c-chip-t">在线</span></div>
         </div>
         <div class="vehicle-id">
@@ -98,7 +97,7 @@ def apply_ui_rebuild(web, resources):
       <div id="ctrl-wrap"></div>
 
       <section class="vehicle-health hidden" id="vehicle-health" aria-label="实时车况">
-        <div class="section-head"><div><span class="section-kicker">LIVE VEHICLE STATUS</span><h2>车辆状态</h2></div><span class="live-tag"><i></i>实时同步</span></div>
+        <div class="health-head"><div><h2>车辆状态</h2><span class="health-note">车门与设备状态</span></div><span class="health-summary" id="health-summary"><i></i><b>车况正常</b></span></div>
         <div class="carstate health-grid" id="carstate-row"></div>
       </section>
 
@@ -113,6 +112,9 @@ def apply_ui_rebuild(web, resources):
 '''
         html = html[:start] + home + html[end:]
 
+    html = html.replace('<span class="vehicle-kicker">MY HONGQI / VEHICLE</span>', '<span class="vehicle-kicker">我的爱车</span>')
+    html = html.replace('LIVE VEHICLE STATUS', '车辆状态')
+    html = html.replace('<div class="section-head"><div><span class="section-kicker">车辆状态</span><h2>车辆状态</h2></div><span class="live-tag"><i></i>实时同步</span></div>', '<div class="health-head"><div><h2>车辆状态</h2><span class="health-note">车门与设备状态</span></div><span class="health-summary" id="health-summary"><i></i><b>车况正常</b></span></div>')
     with open(idx, "w", encoding="utf-8") as f:
         f.write(html)
     print("index.html: full dashboard structure ready")
@@ -127,21 +129,29 @@ def apply_ui_rebuild(web, resources):
     var p = S.parts || {};
     var items = [
       { label: '车锁', value: S.locked ? '已锁定' : '未锁定', icon: S.locked ? 'i-lock' : 'i-unlock', state: S.locked ? 'ok' : 'warn' },
-      { label: '车门', value: p.doorOpen ? '车门开启' : '车门关闭', icon: 'i-door', state: p.doorOpen ? 'warn' : 'ok' },
-      { label: '车窗', value: p.windowsOpen ? '车窗开启' : '车窗关闭', icon: 'i-window', state: p.windowsOpen ? 'warn' : 'ok' },
-      { label: '天窗', value: p.sunroofOpen ? '天窗开启' : '天窗关闭', icon: 'i-sunroof', state: p.sunroofOpen ? 'warn' : 'ok' },
-      { label: '后备箱', value: p.trunkOpen ? '后备箱开启' : '后备箱关闭', icon: 'i-trunk', state: p.trunkOpen ? 'warn' : 'ok' },
-      { label: '空调', value: S.acOn ? '空调运行中' : '空调已关闭', icon: 'i-ac', state: S.acOn ? 'run' : 'ok' }
+      { label: '车门', value: p.doorOpen ? '未关闭' : '已关闭', icon: 'i-door', state: p.doorOpen ? 'warn' : 'ok' },
+      { label: '车窗', value: p.windowsOpen ? '有开启' : '已关闭', icon: 'i-window', state: p.windowsOpen ? 'warn' : 'ok' },
+      { label: '天窗', value: p.sunroofOpen ? '已开启' : '已关闭', icon: 'i-sunroof', state: p.sunroofOpen ? 'warn' : 'ok' },
+      { label: '后备箱', value: p.trunkOpen ? '已开启' : '已关闭', icon: 'i-trunk', state: p.trunkOpen ? 'warn' : 'ok' },
+      { label: '空调', value: S.acOn ? '运行中' : '已关闭', icon: 'i-ac', state: S.acOn ? 'run' : 'ok' }
     ];
-    if (S.engineOn) items.push({ label: '动力系统', value: '引擎运行中', icon: 'i-power', state: 'run' });
-    var h = '';
+    if (S.engineOn) items.push({ label: '引擎', value: '运行中', icon: 'i-power', state: 'run' });
+    var attention = false, h = '';
     for (var i = 0; i < items.length; i++) {
       var x = items[i];
+      if (x.state === 'warn') attention = true;
       h += '<div class="state-item ' + x.state + '"><span class="state-icon"><svg class="ic"><use href="#' + x.icon + '"/></svg></span><span class="state-copy"><span class="state-label">' + esc(x.label) + '</span><b class="state-value">' + esc(x.value) + '</b></span><i class="state-dot"></i></div>';
     }
     el.innerHTML = h;
+    var summary = $('health-summary');
+    if (summary) {
+      summary.classList.toggle('alert', attention);
+      var label = summary.querySelector('b');
+      if (label) label.textContent = attention ? '有未关闭项' : '车况正常';
+    }
   }
 '''
+
     build_ctrl = '''  function buildCtrl() {
     var info = S.capInfo;
     var feats = info ? info.features : {};
@@ -150,7 +160,7 @@ def apply_ui_rebuild(web, resources):
     var locks = [], commands = [];
     for (var i = 0; i < quick.length; i++) (quick[i].type === 'LOCK' ? locks : commands).push(quick[i]);
     var badge = info ? (info.matched ? ('车型适配 ' + info.supported.length + ' 项') : '基础功能') : '读取车型配置…';
-    var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">REMOTE CONTROL</span><div class="control-title">快捷操作</div></div>' +
+    var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">控制中心</span><div class="control-title">快捷操作</div></div>' +
       '<button class="cap-hint" data-cap="1" aria-label="查看车型适配">' + esc(badge) + '</button>' +
       '<button class="allctrl-link" id="btn-allctrl" aria-label="打开全部控制">全部功能<svg class="ic"><use href="#i-chev"/></svg></button></div>';
     if (locks.length) {
@@ -174,8 +184,8 @@ def apply_ui_rebuild(web, resources):
     $('ctrl-wrap').innerHTML = h;
   }
 '''
-    _replace_function(app, "renderCarState", "buildCtrl", car_state, "state-item")
-    _replace_function(app, "buildCtrl", "openAllCtrl", build_ctrl, "class=\"control-card\"")
+    _replace_function(app, "renderCarState", "buildCtrl", car_state, "health-summary")
+    _replace_function(app, "buildCtrl", "openAllCtrl", build_ctrl, 'module-kicker">控制中心')
 
     with open(app, encoding="utf-8") as f:
         js = f.read()

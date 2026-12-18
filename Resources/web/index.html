@@ -6,7 +6,12 @@
 <title>红旗LINK</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="ios-glass.css">
-<link rel="stylesheet" href="ui-rebuild.css">
+<link rel="stylesheet" href="ui-modern.css">
+
+
+
+
+
 
 
 
@@ -132,12 +137,10 @@
 
 <!-- ============ 主界面 ============ -->
 <div id="app" class="app hidden">
-  <header class="top dashboard-top">
+  <header class="top dashboard-top modern-top">
     <div class="top-row">
       <div class="top-l">
-        <div class="brand-mark" aria-hidden="true">H</div>
         <div class="identity-copy">
-          <div class="brand-eyebrow">HONGQI LINK · CONNECTED</div>
           <div class="welcome-row"><span class="hello" id="h-hello">下午好</span><strong class="name" id="h-name">—</strong></div>
         </div>
       </div>
@@ -162,7 +165,7 @@
     <section class="page active dashboard" id="p-car">
       <section class="hero vehicle-card" aria-label="车辆概览">
         <div class="vehicle-topline">
-          <span class="vehicle-kicker">MY HONGQI / VEHICLE</span>
+          <span class="vehicle-kicker">我的爱车</span>
           <div class="chip" id="c-chip"><i></i><span id="c-chip-t">在线</span></div>
         </div>
         <div class="vehicle-id">
@@ -186,7 +189,7 @@
       <div id="ctrl-wrap"></div>
 
       <section class="vehicle-health hidden" id="vehicle-health" aria-label="实时车况">
-        <div class="section-head"><div><span class="section-kicker">LIVE VEHICLE STATUS</span><h2>车辆状态</h2></div><span class="live-tag"><i></i>实时同步</span></div>
+        <div class="health-head"><div><h2>车辆状态</h2><span class="health-note">车门与设备状态</span></div><span class="health-summary" id="health-summary"><i></i><b>车况正常</b></span></div>
         <div class="carstate health-grid" id="carstate-row"></div>
       </section>
 

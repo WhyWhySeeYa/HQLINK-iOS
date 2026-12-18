@@ -308,19 +308,26 @@
     var p = S.parts || {};
     var items = [
       { label: '车锁', value: S.locked ? '已锁定' : '未锁定', icon: S.locked ? 'i-lock' : 'i-unlock', state: S.locked ? 'ok' : 'warn' },
-      { label: '车门', value: p.doorOpen ? '车门开启' : '车门关闭', icon: 'i-door', state: p.doorOpen ? 'warn' : 'ok' },
-      { label: '车窗', value: p.windowsOpen ? '车窗开启' : '车窗关闭', icon: 'i-window', state: p.windowsOpen ? 'warn' : 'ok' },
-      { label: '天窗', value: p.sunroofOpen ? '天窗开启' : '天窗关闭', icon: 'i-sunroof', state: p.sunroofOpen ? 'warn' : 'ok' },
-      { label: '后备箱', value: p.trunkOpen ? '后备箱开启' : '后备箱关闭', icon: 'i-trunk', state: p.trunkOpen ? 'warn' : 'ok' },
-      { label: '空调', value: S.acOn ? '空调运行中' : '空调已关闭', icon: 'i-ac', state: S.acOn ? 'run' : 'ok' }
+      { label: '车门', value: p.doorOpen ? '未关闭' : '已关闭', icon: 'i-door', state: p.doorOpen ? 'warn' : 'ok' },
+      { label: '车窗', value: p.windowsOpen ? '有开启' : '已关闭', icon: 'i-window', state: p.windowsOpen ? 'warn' : 'ok' },
+      { label: '天窗', value: p.sunroofOpen ? '已开启' : '已关闭', icon: 'i-sunroof', state: p.sunroofOpen ? 'warn' : 'ok' },
+      { label: '后备箱', value: p.trunkOpen ? '已开启' : '已关闭', icon: 'i-trunk', state: p.trunkOpen ? 'warn' : 'ok' },
+      { label: '空调', value: S.acOn ? '运行中' : '已关闭', icon: 'i-ac', state: S.acOn ? 'run' : 'ok' }
     ];
-    if (S.engineOn) items.push({ label: '动力系统', value: '引擎运行中', icon: 'i-power', state: 'run' });
-    var h = '';
+    if (S.engineOn) items.push({ label: '引擎', value: '运行中', icon: 'i-power', state: 'run' });
+    var attention = false, h = '';
     for (var i = 0; i < items.length; i++) {
       var x = items[i];
+      if (x.state === 'warn') attention = true;
       h += '<div class="state-item ' + x.state + '"><span class="state-icon"><svg class="ic"><use href="#' + x.icon + '"/></svg></span><span class="state-copy"><span class="state-label">' + esc(x.label) + '</span><b class="state-value">' + esc(x.value) + '</b></span><i class="state-dot"></i></div>';
     }
     el.innerHTML = h;
+    var summary = $('health-summary');
+    if (summary) {
+      summary.classList.toggle('alert', attention);
+      var label = summary.querySelector('b');
+      if (label) label.textContent = attention ? '有未关闭项' : '车况正常';
+    }
   }
   function buildCtrl() {
     var info = S.capInfo;
@@ -330,7 +337,7 @@
     var locks = [], commands = [];
     for (var i = 0; i < quick.length; i++) (quick[i].type === 'LOCK' ? locks : commands).push(quick[i]);
     var badge = info ? (info.matched ? ('车型适配 ' + info.supported.length + ' 项') : '基础功能') : '读取车型配置…';
-    var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">REMOTE CONTROL</span><div class="control-title">快捷操作</div></div>' +
+    var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">控制中心</span><div class="control-title">快捷操作</div></div>' +
       '<button class="cap-hint" data-cap="1" aria-label="查看车型适配">' + esc(badge) + '</button>' +
       '<button class="allctrl-link" id="btn-allctrl" aria-label="打开全部控制">全部功能<svg class="ic"><use href="#i-chev"/></svg></button></div>';
     if (locks.length) {
