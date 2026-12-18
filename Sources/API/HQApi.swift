@@ -377,6 +377,26 @@ final class HQApi {
         }, completion)
     }
 
+    /// 官方 HS5 小组件模板请求：仅 deviceId / multiOperationFlag / op / opType / pin / source / vin / extendAttribute
+    func controlWidget(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {
+        run({
+            var ext: [String: Any] = [:]
+            if let e = HQJson.object(extJson) { ext = e }
+            let o: [String: Any] = [
+                "deviceId": self.store.deviceId,
+                "multiOperationFlag": "true",
+                "op": op,
+                "opType": opType,
+                "pin": HQCrypto.encPin(self.store.pin),
+                "source": "user",
+                "vin": self.store.vin,
+                "extendAttribute": ext
+            ]
+            return self.execute(self.makeRequest(HQConfig.host + "/ca-vehicle-control/public/control/control?source=user",
+                                                 method: "POST", body: self.jsonBody(o), auth: true, contentType: "application/json"))
+        }, completion)
+    }
+
     /// 官方 App 格式的常规控车请求（source=user、isNeedVehStateOnResp、appId、multiOperationFlag）
     func controlOfficial(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {
         run({

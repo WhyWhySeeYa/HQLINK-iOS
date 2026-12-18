@@ -95,6 +95,8 @@ def apply_ui_climate(web):
       return null;
     }
     var a;
+    a = await attempt('模板', 'controlWidget', op, type, json);
+    if (a && a.final) return a.final; if (a) return a.ok;
     a = await attempt('空调', 'controlAir', op, type, json);
     if (a && a.final) return a.final; if (a) return a.ok;
     a = await attempt('常规', 'control', op, type, json);

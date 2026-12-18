@@ -208,6 +208,9 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "controlOfficial":
             handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3), official: true)
 
+        case "controlWidget":
+            handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3), widget: true)
+
         case "notify":
             // 本地通知：args = [title, body, tag, cbId]
             let cb = s(a, 3)
@@ -545,7 +548,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         return (st, em)
     }
 
-    private func handleControl(op: String, opType: String, ext: String, cb: String, air: Bool = false, official: Bool = false) {
+    private func handleControl(op: String, opType: String, ext: String, cb: String, air: Bool = false, official: Bool = false, widget: Bool = false) {
         let extJson = ext.isEmpty ? "{}" : ext
         let finish: (HQResult) -> Void = { [weak self] r in
             guard let self = self else { return }
@@ -597,6 +600,8 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             api.airControl(op, opType, extJson, completion: finish)
         } else if official {
             api.controlOfficial(op, opType, extJson, completion: finish)
+        } else if widget {
+            api.controlWidget(op, opType, extJson, completion: finish)
         } else {
             api.control(op, opType, extJson, completion: finish)
         }

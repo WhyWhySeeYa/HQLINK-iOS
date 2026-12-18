@@ -110,6 +110,12 @@ tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对
 - 空调指令在三种完整参数格式都失败后，继续探测简化/预设方案：仅电源、空参数、快速升温（常规与空调接口），任一成功即采用；失败提示按“方案(错误码)”列出。
 - 简化方案成功时提示“温度/风量暂未生效”或“快速升温（预设模式）”，便于确认车端支持范围。
 
+
+### v0.0.0.43 修复
+
+- 从官方 iOS 红旗智联 6.1.01 包中确认 HS5 控车模板：`AC_CONTROL` 走 `ca-vehicle-control/public/control/control`，请求体仅含 `deviceId / multiOperationFlag=true / op / opType / pin / source=user / vin / extendAttribute`，温度风量为 `{"20":"1","22":["1",温度],"23":["1",风量]}`。
+- 新增 `controlWidget` 桥并按该模板优先下发空调指令，再依次回退其他路径与简化方案。
+
 ## 构建
 
 需要 macOS + Xcode 15/16 + XcodeGen（CI 用 `brew install xcodegen`）：
