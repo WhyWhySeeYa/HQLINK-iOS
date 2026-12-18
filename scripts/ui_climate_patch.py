@@ -104,15 +104,34 @@ def apply_ui_climate(web):
     a = await attempt('官方', 'controlOfficial', op, type, json);
     if (a && a.final) return a.final; if (a) return a.ok;
     if (type === 'AC_CONTROL' && op === 'OPEN') {
+      var wantT = ext && ext['22'] && ext['22'][1] != null ? String(ext['22'][1]) : String(CLIMATE.temp);
+      var wantF = ext && ext['23'] && ext['23'][1] != null ? String(ext['23'][1]) : String(CLIMATE.fan);
       a = await attempt('仅电源', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '20': '1' }));
-      if (a && a.final) return a.final; if (a) { a.ok.basic = true; return a.ok; }
+      if (a && a.final) return a.final;
+      if (a) {
+        var tempOk = false, fanOk = false, b;
+        b = await attempt('温度', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
+        if (b && b.final) return b.final; if (b) tempOk = true;
+        else {
+          b = await attempt('温度2', 'controlWidget', 'OPEN', 'AC_CONTROL', JSON.stringify({ '22': ['1', wantT] }));
+          if (b && b.final) return b.final; if (b) tempOk = true;
+        }
+        b = await attempt('风量', 'control', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] }));
+        if (b && b.final) return b.final; if (b) fanOk = true;
+        else {
+          b = await attempt('风量2', 'controlWidget', 'OPEN', 'AC_CONTROL', JSON.stringify({ '23': ['1', wantF] }));
+          if (b && b.final) return b.final; if (b) fanOk = true;
+        }
+        a.ok.acNote = (tempOk && fanOk) ? '' : (tempOk ? 'temp' : (fanOk ? 'fan' : 'basic'));
+        return a.ok;
+      }
       a = await attempt('空参', 'control', 'OPEN', 'AC_CONTROL', '{}');
-      if (a && a.final) return a.final; if (a) { a.ok.basic = true; return a.ok; }
+      if (a && a.final) return a.final; if (a) { a.ok.acNote = 'basic'; return a.ok; }
       var rapid = JSON.stringify({ '20': '1', '22': ['1', 'T14'], '23': ['1', '3'], '29': ['1', '15'] });
       a = await attempt('速热', 'control', 'OPEN', 'RAPID_HEATING', rapid);
-      if (a && a.final) return a.final; if (a) { a.ok.rapid = true; return a.ok; }
+      if (a && a.final) return a.final; if (a) { a.ok.acNote = 'rapid'; return a.ok; }
       a = await attempt('速热2', 'controlAir', 'OPEN', 'RAPID_HEATING', rapid);
-      if (a && a.final) return a.final; if (a) { a.ok.rapid = true; return a.ok; }
+      if (a && a.final) return a.final; if (a) { a.ok.acNote = 'rapid'; return a.ok; }
     }
     return { ok: false, expired: false, code: 0, body: '', msg: fails.join(' ') };
   }
@@ -182,7 +201,7 @@ def apply_ui_climate(web):
         toast('正在设置空调 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档…');
         var r2 = await callAirControl('OPEN', 'AC_CONTROL', climateExt(true));
         if (r2 && r2.expired) return handleExpired();
-        if (r2 && r2.ok) { S.acOn = true; setOpt('ac', true); acOk = true; acNote = r2.basic ? 'basic' : (r2.rapid ? 'rapid' : ''); }
+        if (r2 && r2.ok) { S.acOn = true; setOpt('ac', true); acOk = true; acNote = r2.acNote || ''; }
         else acMsg = (r2 && r2.msg) || '请稍后重试';
       }
       if (needEng) {
@@ -192,7 +211,7 @@ def apply_ui_climate(web):
         if (r1 && r1.ok) { S.engineOn = true; setOpt('engine', true); engOk = true; }
         else engMsg = (r1 && r1.msg) || '车辆未响应';
       }
-      var acDone = acNote === 'basic' ? '空调已开启（温度/风量暂未生效）' : (acNote === 'rapid' ? '快速升温已开启（预设模式）' : ('空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档'));
+      var acDone = acNote === 'basic' ? '空调已开启（温度/风量暂未生效）' : (acNote === 'rapid' ? '快速升温已开启（预设模式）' : (acNote === 'temp' ? ('空调已开启 · 温度 ' + CLIMATE.temp + '°C（风量未生效）') : (acNote === 'fan' ? ('空调已开启 · 风量 ' + CLIMATE.fan + '档（温度未生效）') : ('空调已设为 ' + CLIMATE.temp + '°C · ' + CLIMATE.fan + '档'))));
       if (acOk && (!needEng || engOk)) {
         toast('✓ ' + acDone + (engOk || S.engineOn ? ' · 车辆已启动' : ''));
       } else if (!needAc && engOk) {

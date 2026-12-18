@@ -116,6 +116,11 @@ tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对
 - 从官方 iOS 红旗智联 6.1.01 包中确认 HS5 控车模板：`AC_CONTROL` 走 `ca-vehicle-control/public/control/control`，请求体仅含 `deviceId / multiOperationFlag=true / op / opType / pin / source=user / vin / extendAttribute`，温度风量为 `{"20":"1","22":["1",温度],"23":["1",风量]}`。
 - 新增 `controlWidget` 桥并按该模板优先下发空调指令，再依次回退其他路径与简化方案。
 
+
+### v0.0.0.44 修复
+
+- 确认 HS5 空调电源指令 `{"20":"1"}` 可成功开启空调；在此基础上改为分项下发：单独设置温度 `{"22":["1",温度]}`、单独设置风量 `{"23":["1",风量]}`（常规/小组件模板两种格式），并分别提示哪一项生效。
+
 ## 构建
 
 需要 macOS + Xcode 15/16 + XcodeGen（CI 用 `brew install xcodegen`）：
