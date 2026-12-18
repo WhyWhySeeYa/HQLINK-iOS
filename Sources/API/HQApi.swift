@@ -346,13 +346,27 @@ final class HQApi {
         }, completion)
     }
 
-    /// 空调/座椅等空气类控车：官方 App 走 `/ca-ac-control/public/control/control`。
+    /// 空调/座椅等空气类控车。
+    /// 先走与车锁/启动相同的 `/ca-vehicle-control/public/control/control?source=user`（第三方已验证路径），
     /// extendAttribute 使用数字键：20=电源("1"/"0")、22=温度(["1","24"])、23=风量(["1","3"])、
-    /// 24=模式、25=自然通风、29=另一路温度。个别网关只开放旧 control 路径时回退到 ca-vehicle-control。
+    /// 24=模式、25=自然通风、29=另一路温度；失败时再尝试官方空调专用路径 `/ca-ac-control/public/control/control`。
     func airControl(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {
         run({
             var ext: [String: Any] = [:]
             if let e = HQJson.object(extJson) { ext = e }
+            // 1) 常规控车路径（与 ENGINE/LOCK 一致，实测可用）
+            var legacy: [String: Any] = ["vin": self.store.vin, "op": op]
+            if !opType.isEmpty { legacy["opType"] = opType }
+            legacy["pin"] = HQCrypto.encPin(self.store.pin)
+            legacy["source"] = "APP"
+            legacy["deviceId"] = self.store.deviceId
+            legacy["extendAttribute"] = ext
+            legacy["version"] = 1
+            legacy["needVehStateOnResp"] = true
+            let r1 = self.execute(self.makeRequest(HQConfig.host + "/ca-vehicle-control/public/control/control?source=user",
+                                                   method: "POST", body: self.jsonBody(legacy), auth: true, contentType: "application/json"))
+            if r1.ok || r1.sessionExpired { return r1 }
+            // 2) 官方 App 空调专用路径（ControlServiceAirRequest）
             var rawDevice = self.store.deviceId
             if rawDevice.hasSuffix("tsp2") { rawDevice = String(rawDevice.dropLast(4)) }
             let multiOps: Set<String> = ["AC_CONTROL", "AC_TEMPERATURE", "RAPID_HEATING", "RAPID_COOLING", "AIR_PURIFICATION", "NATURAL_VENTILATION"]
@@ -369,20 +383,10 @@ final class HQApi {
                 "appId": String(Int.random(in: 10000000...99999999)),
                 "multiOperationFlag": multiOps.contains(opType) ? "true" : "false"
             ]
-            let r = self.execute(self.makeRequest(HQConfig.host + "/ca-ac-control/public/control/control",
-                                                  method: "POST", body: self.jsonBody(body), auth: true, contentType: "application/json"))
-            if r.ok || r.code == 0 { return r }
-            // 空调接口不可用或返回异常时，回退到与第三方客户端一致的控车路径（空调指令幂等，可安全重试）
-            var legacy: [String: Any] = ["vin": self.store.vin, "op": op]
-            if !opType.isEmpty { legacy["opType"] = opType }
-            legacy["pin"] = HQCrypto.encPin(self.store.pin)
-            legacy["source"] = "APP"
-            legacy["deviceId"] = self.store.deviceId
-            legacy["extendAttribute"] = ext
-            legacy["version"] = 1
-            legacy["needVehStateOnResp"] = true
-            return self.execute(self.makeRequest(HQConfig.host + "/ca-vehicle-control/public/control/control?source=user",
-                                                 method: "POST", body: self.jsonBody(legacy), auth: true, contentType: "application/json"))
+            let r2 = self.execute(self.makeRequest(HQConfig.host + "/ca-ac-control/public/control/control",
+                                                   method: "POST", body: self.jsonBody(body), auth: true, contentType: "application/json"))
+            if r2.ok { return r2 }
+            return r2.body.isEmpty ? r1 : r2
         }, completion)
     }
 
