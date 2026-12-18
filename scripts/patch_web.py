@@ -179,3 +179,30 @@ patch("app.js", [
      "      supported = []; hidden = [];\n      for (var _hk = 0; _hk < CTRL_CATALOG.length; _hk++) {\n        var _hc2 = CTRL_CATALOG[_hk];\n        if (feats[_hc2.key]) supported.push(_hc2.key); else hidden.push(_hc2.key);\n      }\n    }\n    if (S.snapKeys && S.snapKeys.length >= 15) {\n      for (var _si = 0; _si < CTRL_CATALOG.length; _si++) {\n        var _sc = CTRL_CATALOG[_si], _sany = false;\n        for (var _sj = 0; _sj < _sc.items.length; _sj++) if (capSignalOk(_sc.items[_sj].type)) { _sany = true; break; }\n        if (!_sany) delete feats[_sc.key];\n      }\n      supported = []; hidden = [];\n      for (var _sk = 0; _sk < CTRL_CATALOG.length; _sk++) {\n        var _sc2 = CTRL_CATALOG[_sk];\n        if (feats[_sc2.key]) supported.push(_sc2.key); else hidden.push(_sc2.key);\n      }\n    }\n    var label = rawSeries || '红旗';",
      "if (S.snapKeys && S.snapKeys.length >= 15) {"),
 ])
+
+# ---- UI 2026 重新设计层（master 副本在 Resources/ui-2026.css，同步进 web/ 并在 index.html 引入） ----
+ui_src = os.path.join(resources, "ui-2026.css")
+ui_dst = os.path.join(web, "ui-2026.css")
+if os.path.exists(ui_src):
+    with open(ui_src, "rb") as f:
+        ui_data = f.read()
+    if not os.path.exists(ui_dst) or open(ui_dst, "rb").read() != ui_data:
+        with open(ui_dst, "wb") as f:
+            f.write(ui_data)
+    print("ui-2026.css: synced")
+else:
+    print("ui-2026.css: master not found, skip")
+_idx = os.path.join(web, "index.html")
+with open(_idx, encoding="utf-8") as f:
+    _s = f.read()
+_old = '<link rel="stylesheet" href="ios-glass.css">'
+_new = '<link rel="stylesheet" href="ios-glass.css">\n<link rel="stylesheet" href="ui-2026.css">'
+if _new not in _s:
+    if _s.count(_old) != 1:
+        raise SystemExit("patch failed: index.html ios-glass link not found")
+    _s = _s.replace(_old, _new)
+    with open(_idx, "w", encoding="utf-8") as f:
+        f.write(_s)
+    print("index.html: ui-2026.css linked")
+else:
+    print("index.html: ui-2026.css already linked")

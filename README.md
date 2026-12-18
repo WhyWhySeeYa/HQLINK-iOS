@@ -47,6 +47,11 @@ tag 形如 `v0.0.0.20` 与版本号一致；点击「立即更新」会打开对
   系统 Liquid Glass 外观；iOS 16 设备上则由上面的 WebView 玻璃层呈现视觉效果。
 - 构建脚本会自动选择 runner 上最新的 Xcode。
 
+
+### UI 2026 重新设计层
+
+`Resources/ui-2026.css`（在 `ios-glass.css` 之后加载）——「Aurora Glass」设计系统：重做顶部问候/位置胶囊、爱车卡片（大字号车牌、聚光展台、三宫格数据）、圆形控车按钮、深色「全部控制」钮、分区标题红条、驾驶数据卡片、悬浮 Dock、弹层与登录页的圆角/阴影/字阶；只覆盖视觉，不改 DOM 与逻辑。
+
 ## 构建
 
 需要 macOS + Xcode 15/16 + XcodeGen（CI 用 `brew install xcodegen`）：
