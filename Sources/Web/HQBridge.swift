@@ -163,7 +163,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             store.setPin(s(a, 0))
 
         case "openMap":
-            HQUI.openMap(lat: s(a, 0), lng: s(a, 1))
+            HQUI.openMap(lat: s(a, 0), lng: s(a, 1), title: s(a, 2))
 
         case "openMapSearch":
             HQUI.openMapSearch(s(a, 0))

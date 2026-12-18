@@ -336,17 +336,17 @@
     var quick = quickFor(feats).filter(function (q) { return q.type && itemSupported(q, info); });
     var locks = [], commands = [];
     for (var i = 0; i < quick.length; i++) (quick[i].type === 'LOCK' ? locks : commands).push(quick[i]);
+    var lockAction = null, wanted = S.locked ? 'UNLOCK' : 'LOCK';
+    for (var j = 0; j < locks.length; j++) if (locks[j].op === wanted) { lockAction = locks[j]; break; }
+    if (!lockAction && locks.length) lockAction = locks[0];
     var badge = info ? (info.matched ? ('车型适配 ' + info.supported.length + ' 项') : '基础功能') : '读取车型配置…';
     var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">控制中心</span><div class="control-title">快捷操作</div></div>' +
       '<button class="cap-hint" data-cap="1" aria-label="查看车型适配">' + esc(badge) + '</button>' +
       '<button class="allctrl-link" id="btn-allctrl" aria-label="打开全部控制">全部功能<svg class="ic"><use href="#i-chev"/></svg></button></div>';
-    if (locks.length) {
-      h += '<div class="lock-panel"><div class="lock-panel-head"><span class="lock-name"><svg class="ic"><use href="#i-shield"/></svg>车锁控制</span><span class="lock-detail">远程上锁 / 解锁</span></div><div class="lock-actions">';
-      for (var j = 0; j < locks.length; j++) {
-        var q = locks[j];
-        h += '<button class="qbtn lock-btn" data-op="' + q.op + '" data-type="' + q.type + '" data-label="' + esc(q.label) + '"><svg class="ic"><use href="#' + q.icon + '"/></svg><span>' + esc(q.label) + '</span></button>';
-      }
-      h += '</div></div>';
+    if (lockAction) {
+      h += '<div class="lock-main"><span class="lock-icon"><svg class="ic"><use href="#' + (S.locked ? 'i-lock' : 'i-unlock') + '"/></svg></span>' +
+        '<span class="lock-copy"><b id="lock-state-copy">' + (S.locked ? '车辆已锁定' : '车辆未锁定') + '</b><span>轻触按钮切换状态</span></span>' +
+        '<button class="qbtn lock-btn lock-toggle" data-op="' + lockAction.op + '" data-type="LOCK" data-label="' + esc(lockAction.label) + '"><svg class="ic"><use href="#' + lockAction.icon + '"/></svg><span>' + esc(lockAction.label) + '</span></button></div>';
     }
     if (commands.length) {
       h += '<div class="command-label"><b>常用功能</b><span>仅显示车辆支持项目</span></div><div class="control-grid">';
@@ -955,8 +955,11 @@
     var nm = $('sos-act-name'), ds = $('sos-act-dist');
     if (nm) nm.textContent = sel.spot.name;
     if (ds) ds.textContent = sel.dist ? ('· ' + (sel.road ? '驾车 ' : '直线 ') + sel.dist) : '';
-    bar.setAttribute('data-tel', sel.spot.tel);
-    bar.setAttribute('data-label', sel.spot.name + ' ' + sel.spot.tel);
+    var selectedTel = String(sel.spot.tel || '').trim();
+    bar.setAttribute('data-tel', selectedTel);
+    bar.setAttribute('data-label', sel.spot.name + (selectedTel ? ' ' + selectedTel : ''));
+    var callBtn = $('sos-act-call');
+    if (callBtn) { callBtn.classList.toggle('hidden', !selectedTel); callBtn.disabled = !selectedTel; }
     bar.setAttribute('data-addr', sel.spot.addr);
     bar.setAttribute('data-lat', sel.spot.lat);
     bar.setAttribute('data-lng', sel.spot.lng);
@@ -1013,7 +1016,7 @@
               '<svg class="ic"><use href="#i-pin"/></svg><span>' + esc(sp2.addr) + '</span><svg class="ic chev"><use href="#i-chev"/></svg>' +
             '</button>' +
             '<div class="sos-opt-foot">' +
-              '<button class="sos-tel-btn" data-tel="' + esc(sp2.tel) + '" data-label="' + esc(sp2.name) + ' ' + esc(sp2.tel) + '"><svg class="ic"><use href="#i-phone"/></svg><span>' + esc(sp2.tel) + '</span></button>' +
+              (String(sp2.tel || '').trim() ? '<button class="sos-tel-btn" data-tel="' + esc(sp2.tel) + '" data-label="' + esc(sp2.name) + ' ' + esc(sp2.tel) + '"><svg class="ic"><use href="#i-phone"/></svg><span>' + esc(sp2.tel) + '</span></button>' : '<span class="sos-no-tel">暂无电话</span>') +
               '<span class="sos-opt-tag">' + (on2 ? '已选地址' : '点击选择') + '</span>' +
             '</div>' +
           '</div>';
@@ -1069,8 +1072,7 @@
           '<svg class="ic"><use href="#i-pin"/></svg><span>' + esc(sp.addr) + '</span><svg class="ic chev"><use href="#i-chev"/></svg>' +
         '</button>' +
         '<div class="sos-opt-foot">' +
-          '<button class="sos-tel-btn" data-tel="' + esc(sp.tel) + '" data-label="' + esc(sp.name) + ' ' + esc(sp.tel) + '">' +
-            '<svg class="ic"><use href="#i-phone"/></svg><span>' + esc(sp.tel) + '</span></button>' +
+          (String(sp.tel || '').trim() ? '<button class="sos-tel-btn" data-tel="' + esc(sp.tel) + '" data-label="' + esc(sp.name) + ' ' + esc(sp.tel) + '"><svg class="ic"><use href="#i-phone"/></svg><span>' + esc(sp.tel) + '</span></button>' : '<span class="sos-no-tel">暂无电话</span>') +
           '<span class="sos-opt-tag">' + (on ? '已选地址' : '点击选择') + '</span>' +
         '</div>' +
       '</div>';
@@ -1109,7 +1111,7 @@
     var addr = el.getAttribute('data-addr') || '';
     var lat = el.getAttribute('data-lat'), lng = el.getAttribute('data-lng');
     try {
-      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng)); return; }
+      if (lat != null && lng != null && N && N.openMap) { N.openMap(String(lat), String(lng), '车辆定位'); return; }
       if (N && N.openMapSearch) { N.openMapSearch(addr); return; }
       if (N && N.openMap) { N.openMap('', ''); return; }
       toast(addr || '暂无地址');
@@ -2694,18 +2696,14 @@
       }
     }
 
-    var tires = [];
-    ['V021', 'V022', 'V023', 'V024'].forEach(function (k) {
-      var f = numVal(map, k);
-      if (f != null) tires.push(round1(f / 100));
-    });
-    S.tires = tires;
-    var avg = null;
-    if (tires.length) {
-      var sum = 0;
-      for (var i = 0; i < tires.length; i++) sum += tires[i];
-      avg = round1(sum / tires.length);
+    var tireKeys = ['V021', 'V022', 'V023', 'V024'];
+    var tires = [null, null, null, null], tireSum = 0, tireCount = 0;
+    for (var ti = 0; ti < tireKeys.length; ti++) {
+      var tf = numVal(map, tireKeys[ti]);
+      if (tf != null) { tires[ti] = round1(tf / 100); tireSum += tires[ti]; tireCount++; }
     }
+    S.tires = tires;
+    var avg = tireCount ? round1(tireSum / tireCount) : null;
     $('s-tire').textContent = avg == null ? '—' : avg.toFixed(1);
 
     // 本地通知：低油量 / 胎压异常
@@ -2714,7 +2712,7 @@
     }
     if (tires.length === 4) {
       var _tn = ['左前', '右前', '左后', '右后'], _bad = '';
-      for (var _ti = 0; _ti < 4; _ti++) if (tires[_ti] < 1.8 || tires[_ti] > 3.1) _bad += (_bad ? ' · ' : '') + _tn[_ti] + ' ' + tires[_ti].toFixed(1) + ' bar';
+      for (var _ti = 0; _ti < 4; _ti++) if (tires[_ti] != null && (tires[_ti] < 1.8 || tires[_ti] > 3.1)) _bad += (_bad ? ' · ' : '') + _tn[_ti] + ' ' + tires[_ti].toFixed(1) + ' bar';
       if (_bad) hqNotifyOnce('tpms', '胎压异常', _bad, 6 * 3600 * 1000);
     }
 
@@ -2805,12 +2803,31 @@
 
   function updateCtrlState() {
     renderCarState();
+    // lock-toggle-sync: keep one contextual car-lock action in the quick panel.
+    var lockToggle = document.querySelector('.lock-toggle');
+    if (lockToggle) {
+      var lockOp = S.locked ? 'UNLOCK' : 'LOCK';
+      var lockLabel = S.locked ? '解锁' : '锁车';
+      lockToggle.dataset.op = lockOp;
+      lockToggle.dataset.type = 'LOCK';
+      lockToggle.dataset.label = lockLabel;
+      var actionText = lockToggle.querySelector('span');
+      if (actionText) actionText.textContent = lockLabel;
+      var actionIcon = lockToggle.querySelector('use');
+      if (actionIcon) actionIcon.setAttribute('href', S.locked ? '#i-unlock' : '#i-lock');
+      var stateText = $('lock-state-copy');
+      if (stateText) stateText.textContent = S.locked ? '车辆已锁定' : '车辆未锁定';
+      var stateIcon = document.querySelector('.lock-icon use');
+      if (stateIcon) stateIcon.setAttribute('href', S.locked ? '#i-lock' : '#i-unlock');
+    }
     var btns = document.querySelectorAll('.qbtn[data-op],.chip-btn[data-op]');
     for (var i = 0; i < btns.length; i++) {
       var b = btns[i], type = b.dataset.type, op = b.dataset.op, mode = '';
       if (type === 'LOCK') {
-        if (S.locked && op === 'LOCK') mode = 'on';
-        else if (!S.locked && op === 'UNLOCK') mode = 'warn';
+        if (!b.classList.contains('lock-toggle')) {
+          if (S.locked && op === 'LOCK') mode = 'on';
+          else if (!S.locked && op === 'UNLOCK') mode = 'warn';
+        }
       } else if (type === 'WINDOW' || type === 'SUNROOF' || type === 'TRUNK' || type === 'SUNSHADE_SWITCH') {
         if (ctrlActive(type)) mode = 'warn';
       } else if (type === 'ENGINE' || type === 'AC_CONTROL' || type === 'HOSTSEAT_HEAT' || type === 'VICESEAT_HEAT' ||
@@ -2823,7 +2840,6 @@
       b.classList.toggle('run', mode === 'run');
     }
   }
-
   function applyLocation(r) {
     var lt = $('loc-title');
     if (!r || !r.ok) {
@@ -3463,6 +3479,25 @@
     S.sheetOpen = false;
     clearTimeout(sheetHideTimer);
     sheetHideTimer = setTimeout(function () { m.classList.add('hidden'); }, 220);
+  }
+
+  function openTireSheet() {
+    var names = ['左前轮', '右前轮', '左后轮', '右后轮'];
+    var values = Array.isArray(S.tires) ? S.tires : [];
+    var sum = 0, count = 0, h = '<h3>四轮胎压</h3><p>单位：bar · 数据来自最近一次车辆同步</p><div class="tire-sheet-grid">';
+    for (var i = 0; i < 4; i++) {
+      var v = values[i], has = v != null && !isNaN(Number(v));
+      var state = !has ? '暂无数据' : (Number(v) < 1.8 ? '偏低' : (Number(v) > 3.1 ? '偏高' : '正常'));
+      var cls = has && state !== '正常' ? ' warn' : '';
+      if (has) { sum += Number(v); count++; }
+      h += '<div class="tire-sheet-item' + cls + '"><span class="tire-wheel"><svg class="ic"><use href="#i-tire"/></svg></span><span class="tire-sheet-copy"><b>' + names[i] + '</b><span>' + (has ? Number(v).toFixed(1) + ' bar' : '—') + '</span></span><em>' + state + '</em></div>';
+    }
+    h += '</div>';
+    if (count) h += '<p class="tire-sheet-average">平均胎压　' + (sum / count).toFixed(1) + ' bar</p>';
+    else h += '<p class="tire-sheet-average">暂未获取到四轮胎压数据</p>';
+    h += '<button class="btn ghost" id="tire-close">关闭</button>';
+    openSheet(h);
+    $('tire-close').addEventListener('click', closeSheet);
   }
 
   function openPinSheet() {
@@ -4278,6 +4313,7 @@
     // 爱车页 / 服务页入口
     $('sv-drive-detail').addEventListener('click', openDrivePage);
     $('drive-entry').addEventListener('click', openDrivePage);
+    $('tire-card').addEventListener('click', openTireSheet);
     $('svc-charge-map').addEventListener('click', svcOpenNearby);
     $('svc-act-scan').addEventListener('click', svcScanCharge);
     $('svc-act-nearby').addEventListener('click', svcOpenNearby);

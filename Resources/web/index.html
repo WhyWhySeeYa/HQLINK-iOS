@@ -23,6 +23,8 @@
 
 
 
+
+
 </head>
 <body>
 
@@ -182,7 +184,7 @@
         <div class="hero-stats">
           <div class="hstat"><b id="s-mile">—</b><span>总里程 km</span></div>
           <div class="hstat hstat-fuel" id="fuel-card"><div class="fuel-top"><b id="s-oil">—</b><em id="s-oil-pct"></em></div><div class="fuel-track"><i id="s-oil-fill"></i></div><span>油量</span></div>
-          <div class="hstat"><b id="s-tire">—</b><span>胎压 bar</span></div>
+          <button type="button" class="hstat tire-hstat" id="tire-card" aria-label="查看四轮胎压"><b id="s-tire">—</b><span>四轮胎压 · 点击查看</span></button>
         </div>
       </section>
 
@@ -193,11 +195,11 @@
         <div class="carstate health-grid" id="carstate-row"></div>
       </section>
 
-      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">历史记录 ›</a></div>
-      <button class="drive-entry" id="drive-entry">
-        <div class="de-scorebox"><b id="sv-score">—</b><span>综合评分</span></div>
-        <div class="de-mid"><div class="de-item"><b id="sv-mile">—</b><span>累计里程 km</span></div><div class="de-item"><b id="sv-days">—</b><span>陪伴天数</span></div></div>
-        <span class="de-go"><svg class="ic"><use href="#i-chev"/></svg></span>
+      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">更多</a></div>
+      <button class="drive-entry" id="drive-entry" aria-label="打开驾驶数据">
+        <div class="drive-stat drive-score"><b id="sv-score">—</b><span>综合评分</span></div>
+        <div class="drive-stat"><b id="sv-mile">—</b><span>累计里程 km</span></div>
+        <div class="drive-stat"><b id="sv-days">—</b><span>陪伴天数</span></div>
       </button>
       <div class="pad-b"></div>
     </section>

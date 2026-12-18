@@ -90,7 +90,7 @@ def apply_ui_rebuild(web, resources):
         <div class="hero-stats">
           <div class="hstat"><b id="s-mile">—</b><span>总里程 km</span></div>
           <div class="hstat hstat-fuel" id="fuel-card"><div class="fuel-top"><b id="s-oil">—</b><em id="s-oil-pct"></em></div><div class="fuel-track"><i id="s-oil-fill"></i></div><span>油量</span></div>
-          <div class="hstat"><b id="s-tire">—</b><span>胎压 bar</span></div>
+          <button type="button" class="hstat tire-hstat" id="tire-card" aria-label="查看四轮胎压"><b id="s-tire">—</b><span>四轮胎压 · 点击查看</span></button>
         </div>
       </section>
 
@@ -101,11 +101,11 @@ def apply_ui_rebuild(web, resources):
         <div class="carstate health-grid" id="carstate-row"></div>
       </section>
 
-      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">历史记录 ›</a></div>
-      <button class="drive-entry" id="drive-entry">
-        <div class="de-scorebox"><b id="sv-score">—</b><span>综合评分</span></div>
-        <div class="de-mid"><div class="de-item"><b id="sv-mile">—</b><span>累计里程 km</span></div><div class="de-item"><b id="sv-days">—</b><span>陪伴天数</span></div></div>
-        <span class="de-go"><svg class="ic"><use href="#i-chev"/></svg></span>
+      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">更多</a></div>
+      <button class="drive-entry" id="drive-entry" aria-label="打开驾驶数据">
+        <div class="drive-stat drive-score"><b id="sv-score">—</b><span>综合评分</span></div>
+        <div class="drive-stat"><b id="sv-mile">—</b><span>累计里程 km</span></div>
+        <div class="drive-stat"><b id="sv-days">—</b><span>陪伴天数</span></div>
       </button>
       <div class="pad-b"></div>
     </section>
@@ -115,6 +115,20 @@ def apply_ui_rebuild(web, resources):
     html = html.replace('<span class="vehicle-kicker">MY HONGQI / VEHICLE</span>', '<span class="vehicle-kicker">我的爱车</span>')
     html = html.replace('LIVE VEHICLE STATUS', '车辆状态')
     html = html.replace('<div class="section-head"><div><span class="section-kicker">车辆状态</span><h2>车辆状态</h2></div><span class="live-tag"><i></i>实时同步</span></div>', '<div class="health-head"><div><h2>车辆状态</h2><span class="health-note">车门与设备状态</span></div><span class="health-summary" id="health-summary"><i></i><b>车况正常</b></span></div>')
+    html = html.replace('<div class="hstat"><b id="s-tire">—</b><span>胎压 bar</span></div>', '<button type="button" class="hstat tire-hstat" id="tire-card" aria-label="查看四轮胎压"><b id="s-tire">—</b><span>四轮胎压 · 点击查看</span></button>')
+    old_drive = '''      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">历史记录 ›</a></div>
+      <button class="drive-entry" id="drive-entry">
+        <div class="de-scorebox"><b id="sv-score">—</b><span>综合评分</span></div>
+        <div class="de-mid"><div class="de-item"><b id="sv-mile">—</b><span>累计里程 km</span></div><div class="de-item"><b id="sv-days">—</b><span>陪伴天数</span></div></div>
+        <span class="de-go"><svg class="ic"><use href="#i-chev"/></svg></span>
+      </button>'''
+    new_drive = '''      <div class="sec"><span>驾驶数据</span><a class="sec-more" id="sv-drive-detail">更多</a></div>
+      <button class="drive-entry" id="drive-entry" aria-label="打开驾驶数据">
+        <div class="drive-stat drive-score"><b id="sv-score">—</b><span>综合评分</span></div>
+        <div class="drive-stat"><b id="sv-mile">—</b><span>累计里程 km</span></div>
+        <div class="drive-stat"><b id="sv-days">—</b><span>陪伴天数</span></div>
+      </button>'''
+    if old_drive in html: html = html.replace(old_drive, new_drive, 1)
     with open(idx, "w", encoding="utf-8") as f:
         f.write(html)
     print("index.html: full dashboard structure ready")
@@ -159,17 +173,17 @@ def apply_ui_rebuild(web, resources):
     var quick = quickFor(feats).filter(function (q) { return q.type && itemSupported(q, info); });
     var locks = [], commands = [];
     for (var i = 0; i < quick.length; i++) (quick[i].type === 'LOCK' ? locks : commands).push(quick[i]);
+    var lockAction = null, wanted = S.locked ? 'UNLOCK' : 'LOCK';
+    for (var j = 0; j < locks.length; j++) if (locks[j].op === wanted) { lockAction = locks[j]; break; }
+    if (!lockAction && locks.length) lockAction = locks[0];
     var badge = info ? (info.matched ? ('车型适配 ' + info.supported.length + ' 项') : '基础功能') : '读取车型配置…';
     var h = '<section class="control-card" aria-label="车辆控制"><div class="module-head"><div class="module-heading"><span class="module-kicker">控制中心</span><div class="control-title">快捷操作</div></div>' +
       '<button class="cap-hint" data-cap="1" aria-label="查看车型适配">' + esc(badge) + '</button>' +
       '<button class="allctrl-link" id="btn-allctrl" aria-label="打开全部控制">全部功能<svg class="ic"><use href="#i-chev"/></svg></button></div>';
-    if (locks.length) {
-      h += '<div class="lock-panel"><div class="lock-panel-head"><span class="lock-name"><svg class="ic"><use href="#i-shield"/></svg>车锁控制</span><span class="lock-detail">远程上锁 / 解锁</span></div><div class="lock-actions">';
-      for (var j = 0; j < locks.length; j++) {
-        var q = locks[j];
-        h += '<button class="qbtn lock-btn" data-op="' + q.op + '" data-type="' + q.type + '" data-label="' + esc(q.label) + '"><svg class="ic"><use href="#' + q.icon + '"/></svg><span>' + esc(q.label) + '</span></button>';
-      }
-      h += '</div></div>';
+    if (lockAction) {
+      h += '<div class="lock-main"><span class="lock-icon"><svg class="ic"><use href="#' + (S.locked ? 'i-lock' : 'i-unlock') + '"/></svg></span>' +
+        '<span class="lock-copy"><b id="lock-state-copy">' + (S.locked ? '车辆已锁定' : '车辆未锁定') + '</b><span>轻触按钮切换状态</span></span>' +
+        '<button class="qbtn lock-btn lock-toggle" data-op="' + lockAction.op + '" data-type="LOCK" data-label="' + esc(lockAction.label) + '"><svg class="ic"><use href="#' + lockAction.icon + '"/></svg><span>' + esc(lockAction.label) + '</span></button></div>';
     }
     if (commands.length) {
       h += '<div class="command-label"><b>常用功能</b><span>仅显示车辆支持项目</span></div><div class="control-grid">';
@@ -185,16 +199,49 @@ def apply_ui_rebuild(web, resources):
   }
 '''
     _replace_function(app, "renderCarState", "buildCtrl", car_state, "health-summary")
-    _replace_function(app, "buildCtrl", "openAllCtrl", build_ctrl, 'module-kicker">控制中心')
+    _replace_function(app, "buildCtrl", "openAllCtrl", build_ctrl, "lock-toggle")
 
-    with open(app, encoding="utf-8") as f:
-        js = f.read()
-    old = "if (type === 'LOCK') {\n        if (!S.locked && op === 'UNLOCK') mode = 'warn';"
-    new = "if (type === 'LOCK') {\n        if (S.locked && op === 'LOCK') mode = 'on';\n        else if (!S.locked && op === 'UNLOCK') mode = 'warn';"
-    if old in js:
-        js = js.replace(old, new, 1)
-        with open(app, "w", encoding="utf-8") as f:
-            f.write(js)
-        print("app.js: lock status emphasis applied")
-    else:
-        print("app.js: lock emphasis already applied")
+    update_ctrl_state = '''  function updateCtrlState() {
+    renderCarState();
+    // lock-toggle-sync: keep one contextual car-lock action in the quick panel.
+    var lockToggle = document.querySelector('.lock-toggle');
+    if (lockToggle) {
+      var lockOp = S.locked ? 'UNLOCK' : 'LOCK';
+      var lockLabel = S.locked ? '解锁' : '锁车';
+      lockToggle.dataset.op = lockOp;
+      lockToggle.dataset.type = 'LOCK';
+      lockToggle.dataset.label = lockLabel;
+      var actionText = lockToggle.querySelector('span');
+      if (actionText) actionText.textContent = lockLabel;
+      var actionIcon = lockToggle.querySelector('use');
+      if (actionIcon) actionIcon.setAttribute('href', S.locked ? '#i-unlock' : '#i-lock');
+      var stateText = $('lock-state-copy');
+      if (stateText) stateText.textContent = S.locked ? '车辆已锁定' : '车辆未锁定';
+      var stateIcon = document.querySelector('.lock-icon use');
+      if (stateIcon) stateIcon.setAttribute('href', S.locked ? '#i-lock' : '#i-unlock');
+    }
+    var btns = document.querySelectorAll('.qbtn[data-op],.chip-btn[data-op]');
+    for (var i = 0; i < btns.length; i++) {
+      var b = btns[i], type = b.dataset.type, op = b.dataset.op, mode = '';
+      if (type === 'LOCK') {
+        if (!b.classList.contains('lock-toggle')) {
+          if (S.locked && op === 'LOCK') mode = 'on';
+          else if (!S.locked && op === 'UNLOCK') mode = 'warn';
+        }
+      } else if (type === 'WINDOW' || type === 'SUNROOF' || type === 'TRUNK' || type === 'SUNSHADE_SWITCH') {
+        if (ctrlActive(type)) mode = 'warn';
+      } else if (type === 'ENGINE' || type === 'AC_CONTROL' || type === 'HOSTSEAT_HEAT' || type === 'VICESEAT_HEAT' ||
+                 type === 'DRIVER_SEAT_VENTILATION' || type === 'PASSENGER_SEAT_VENTILATION' ||
+                 type === 'EXTERNAL_REARVIEW_MIRROR_HEATING') {
+        if (ctrlActive(type)) mode = 'run';
+      }
+      b.classList.toggle('on', !!mode);
+      b.classList.toggle('warn', mode === 'warn');
+      b.classList.toggle('run', mode === 'run');
+    }
+  }
+'''
+    _replace_function(app, "updateCtrlState", "applyLocation", update_ctrl_state, "lock-toggle-sync")
+
+    from ui_interaction_patch import apply_ui_interaction
+    apply_ui_interaction(web)

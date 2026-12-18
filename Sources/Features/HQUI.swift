@@ -79,10 +79,10 @@ enum HQUI {
         return s.addingPercentEncoding(withAllowedCharacters: cs) ?? s
     }
 
-    static func openMap(lat: String, lng: String) {
+    static func openMap(lat: String, lng: String, title: String = "车辆位置") {
         guard let la = Double(lat.trimmingCharacters(in: .whitespaces)),
               let ln = Double(lng.trimmingCharacters(in: .whitespaces)) else { return }
-        let name = percentEncode("车辆位置")
+        let name = percentEncode(title.isEmpty ? "车辆位置" : title)
         var options: [(String, String)] = []
         if let u = URL(string: "iosamap://viewMap?sourceApplication=hqlink&poiname=\(name)&lat=\(la)&lon=\(ln)&dev=0"),
            UIApplication.shared.canOpenURL(u) {
