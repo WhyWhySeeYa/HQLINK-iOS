@@ -339,6 +339,43 @@ final class HQApi {
         }, completion)
     }
 
+    /// 通用图片下载（停车照片等）：使用 imageSession（放宽私有证书校验），压缩到最长边 1600px 的 JPEG 后返回 dataURL
+    func fetchImageDataUrl(_ urlString: String, completion: @escaping ([String: Any]) -> Void) {
+        bg.async {
+            var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+            if s.hasPrefix("//") { s = "https:" + s }
+            if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") && s.hasPrefix("/") {
+                s = HQConfig.host + s
+            }
+            guard let url = URL(string: s), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+                DispatchQueue.main.async { completion(["ok": false, "msg": "图片地址无效"]) }
+                return
+            }
+            var req = URLRequest(url: url)
+            req.setValue(HQConfig.userAgent, forHTTPHeaderField: "User-Agent")
+            let raw = self.client.sendSync(req, session: self.client.imageSession, timeout: 20)
+            guard raw.error == nil, let data = raw.data, !data.isEmpty else {
+                DispatchQueue.main.async { completion(["ok": false, "msg": "图片下载失败"]) }
+                return
+            }
+            if data.count > 15 * 1024 * 1024 {
+                DispatchQueue.main.async { completion(["ok": false, "msg": "图片过大"]) }
+                return
+            }
+            guard let img = UIImage(data: data) else {
+                DispatchQueue.main.async { completion(["ok": false, "msg": "图片格式不支持"]) }
+                return
+            }
+            let scaled = ImageTools.scaledDown(img, maxSide: 1600)
+            guard let out = scaled.jpegData(compressionQuality: 0.86), !out.isEmpty else {
+                DispatchQueue.main.async { completion(["ok": false, "msg": "图片处理失败"]) }
+                return
+            }
+            let dataUrl = "data:image/jpeg;base64," + out.base64EncodedString()
+            DispatchQueue.main.async { completion(["ok": true, "dataUrl": dataUrl]) }
+        }
+    }
+
     /// 下载官方车图为 dataURL（图片域名可能用 FAW 私有证书 → imageSession trust-all）
     private func downloadCarImage(_ urlString: String) {
         bg.async {
@@ -384,7 +421,7 @@ final class HQApi {
     }
 
     func parkingPhoto(completion: @escaping (HQResult) -> Void) {
-        run({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": "", "vin": vin]) }, completion)
+        runRetry({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": "", "vin": vin]) }, completion)
     }
 
     func control(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {

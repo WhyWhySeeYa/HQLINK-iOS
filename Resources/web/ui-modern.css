@@ -243,3 +243,8 @@ button.onekey-meta:active{opacity:.7}
 .pkl-prev{left:4px}.pkl-next{right:4px}
 .pkl-nav:active{transform:translateY(-50%) scale(.9)}
 .pkl-foot{flex:none;color:rgba(255,255,255,.78);font-size:12px;font-weight:600;line-height:1.5;text-align:center;max-width:90%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-top:6px}
+.pf-ico{width:36px;height:36px;border-radius:12px;background:linear-gradient(160deg,#fff1f1,#ffe2e2);color:var(--red);display:flex;align-items:center;justify-content:center;flex:none;border:1px solid rgba(216,35,47,.12)}
+.pf-ico .ic{width:18px;height:18px}
+.pk-img-btn.pk-ph{display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:11px;font-weight:600;text-align:center;padding:6px}
+.pk-ph-load,.pk-ph-err{display:block;line-height:1.4}
+.pk-ph-err{color:var(--red)}

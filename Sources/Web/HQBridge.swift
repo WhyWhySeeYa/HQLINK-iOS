@@ -165,26 +165,10 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "setVin":
             store.setVin(s(a, 0))
 
-        case "parkPhotoList":
-            let cb = s(a, 0)
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let r = HQParkingStore.shared.listPayload()
-                DispatchQueue.main.async { self?.reply(cb, r) }
-            }
-
-        case "parkPhotoUpload":
-            let name = s(a, 0), dataUrl = s(a, 1), cb = s(a, 2)
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let r = HQParkingStore.shared.upload(name: name, dataUrl: dataUrl)
-                DispatchQueue.main.async { self?.reply(cb, r) }
-            }
-
-        case "parkPhotoDelete":
-            let id = s(a, 0), cb = s(a, 1)
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let r = HQParkingStore.shared.delete(id: id)
-                DispatchQueue.main.async { self?.reply(cb, r) }
-            }
+        case "fetchImage":
+            // 下载车辆云端照片/头像等图片并转 dataURL（FAW 私有证书域名由 imageSession 处理）
+            let url = s(a, 0), cb = s(a, 1)
+            api.fetchImageDataUrl(url) { [weak self] r in self?.reply(cb, r) }
 
         case "sendPinCode":
             let cb = s(a, 0)

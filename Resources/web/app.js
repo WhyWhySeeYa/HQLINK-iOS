@@ -60,7 +60,7 @@
   var S = {
     loggedIn: false, phone: '', nickName: '', bio: '', aid: '', hqAid: '', vin: '', pin: '', version: '0.0.0.16', avatar: '', paint: 'silver', paintOpen: true, mode3d: false, modePano: false, carMode: '2d', modeOpen: false,
     snap: null, loc: null, locAddr: '', locFull: '', locTitle: '', vehicle: null, plate: '', drive: null, park: null, tires: [],
-    parkPhotos: [], parkLoaded: false, parkLoading: false, parkUploading: false, parkDeleteTimer: null, parkLightbox: -1,
+    parkPhotos: [], parkLoaded: false, parkLoading: false, parkLightbox: -1,
     loading: false, capInfo: null, capsKey: '', parts: null, car3d: null, mirrorFolded: false, locked: true, ctrlRecent: {},
     engineOn: false, acOn: false, hostHeat: false, viceHeat: false, driverVent: false, passengerVent: false, mirrorHeat: false, mirrorHeatUntil: 0, sunshadeOpen: false,
     profOpen: false, archiveOpen: false, sosOpen: false, mapOpen: false, apptOpen: false, rightsOpen: false, recordsOpen: false, planOpen: false, opt: {}, sheetOpen: false, updating: false, cloudSyncing: false,
@@ -709,7 +709,7 @@
     S.driverVent = false; S.passengerVent = false; S.mirrorHeat = false; S.mirrorHeatUntil = 0; S.sunshadeOpen = false; S.ctrlRecent = {};
     S.drv = { open: false, loaded: false, period: 'all', hist: null, week: null, month: null, year: null,
               list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };
-    S.parkPhotos = []; S.parkLoaded = false; S.parkLoading = false; S.parkUploading = false; S.parkLightbox = -1;
+    S.parkPhotos = []; S.parkLoaded = false; S.parkLoading = false; S.parkLightbox = -1;
     try { window.HQ_CAP_TYPES = null; } catch (e) {}
     try { OFF_CAR = { asked: false, img: '', keys: '', diag: '', diag2: '', applied: '' }; } catch (e) {}
     try { if ($('park-float')) $('park-float').classList.add('hidden'); var _plb = $('park-lightbox'); if (_plb) _plb.classList.add('hidden'); } catch (e) {}
@@ -2598,7 +2598,7 @@
     buildCtrl();
     updateCtrlState();
     switchTab('car');
-    loadParkPhotos(true);
+    loadParking(true);
     applyCachedData();
     refreshAll();
     setTimeout(function () { refreshCloudProfile(true); }, 300);
@@ -2651,7 +2651,7 @@
       S.drv = { open: S.drv.open, loaded: false, period: S.drv.period, hist: null, week: null, month: null, year: null,
                 list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };
       loadDrive();
-      loadParkPhotos(true);
+      loadParking(true, true);
       if (S.loggedIn) syncServiceOverview(true);
       setTimeout(function () { refreshCloudProfile(true); }, 200);
     }
@@ -3646,222 +3646,122 @@
     }
   }
 
-  async function loadParking() {
-    var r = await call('parking');
-    if (r && r.expired) return handleExpired();
-    var pt = $('sv-park-t');
-    if (!r || !r.ok) { if (pt) pt.textContent = '查询失败'; return; }
-    try {
-      var d = JSON.parse(r.body).data || {};
-      S.park = d;
-      var n = (d.picList || []).length;
-      if (pt) pt.textContent = n ? (n + ' 张照片') : '暂无照片';
-    } catch (e) {}
-  }
-
-  /* ---------------- 停车拍照：最多 9 张，持久化到本机 ---------------- */
+  /* ---------------- 停车拍照：车辆拍摄并上传到云端的停车照片 ---------------- */
   var PARK_MAX = 9;
+  function normalizeParkPhotos(d) {
+    var raw = (d && (d.picList || d.photos || d.list || d.parkingPhotoList)) || [];
+    if (!Array.isArray(raw)) return [];
+    var out = [];
+    for (var i = 0; i < raw.length; i++) {
+      var it = raw[i];
+      if (!it) continue;
+      var url = '', name = '', ts = 0;
+      if (typeof it === 'string') { url = it; }
+      else {
+        url = it.picUrl || it.url || it.photoUrl || it.picPath || it.imgUrl || it.imageUrl || it.fileUrl || it.pic || '';
+        name = it.picName || it.name || it.title || it.remark || '';
+        ts = Number(it.picTime || it.createTime || it.uploadTime || it.gmtCreate || it.ts || it.time || 0) || 0;
+      }
+      if (typeof url !== 'string' || !url) continue;
+      url = url.trim();
+      if (url.indexOf('//') === 0) url = 'https:' + url;
+      if (ts > 0 && ts < 100000000000) ts = ts * 1000;
+      out.push({ url: url, name: name, ts: ts, dataUrl: '', _loading: false, _err: '' });
+    }
+    return out;
+  }
   function updateParkCount() {
     var n = (S.parkPhotos || []).length;
-    var t = $('sv-park-up-t');
-    if (t) t.textContent = n + '/' + PARK_MAX + ' 张';
-    var ct = $('car-park-t');
-    if (ct) ct.textContent = n ? ('已存 ' + n + '/' + PARK_MAX + ' 张') : ('0/' + PARK_MAX + ' 张');
+    var t = $('sv-park-up-t'); if (t) t.textContent = n + '/' + PARK_MAX + ' 张';
+    var ct = $('car-park-t'); if (ct) ct.textContent = n ? ('已存 ' + n + '/' + PARK_MAX + ' 张') : ('0/' + PARK_MAX + ' 张');
+    var pt = $('sv-park-t'); if (pt && S.park) pt.textContent = n ? (n + ' 张照片') : '暂无照片';
   }
   function renderParkFloat() {
     var el = $('park-float');
     if (!el) return;
     var list = S.parkPhotos || [];
     if (!list.length) { el.classList.add('hidden'); return; }
-    var th = '';
-    var start = Math.max(0, list.length - 3);
-    for (var i = list.length - 1; i >= start; i--) {
-      th += '<img class="pf-thumb" src="' + esc(list[i].url) + '" alt="停车照片">';
-    }
-    $('pf-thumbs').innerHTML = th;
-    $('pf-count').textContent = list.length + '/' + PARK_MAX + ' 张 · 点击查看';
+    var th = $('pf-thumbs');
+    if (th) th.innerHTML = '<span class="pf-ico"><svg class="ic"><use href="#i-camera"/></svg></span>';
+    var pc = $('pf-count'); if (pc) pc.textContent = list.length + ' 张照片 · 点击查看';
     el.classList.remove('hidden');
   }
-  function loadParkPhotos(silent) {
-    if (S.parkLoading) return Promise.resolve(S.parkPhotos || []);
+  async function fetchParkImage(p) {
+    if (!p || p.dataUrl || p._loading || !p.url) return;
+    p._loading = true;
+    try {
+      var r = await call('fetchImage', p.url);
+      if (r && r.ok && r.dataUrl) { p.dataUrl = r.dataUrl; p._err = ''; }
+      else { p._err = (r && r.msg) || '图片加载失败'; }
+    } catch (e) { p._err = '图片加载失败'; }
+    p._loading = false;
+  }
+  async function prefetchParkImages() {
+    var list = S.parkPhotos || [];
+    for (var i = 0; i < list.length; i++) {
+      if (!list[i].dataUrl) await fetchParkImage(list[i]);
+      if ($('pk-grid')) paintParkSheet();
+    }
+  }
+  async function loadParking(silent, force) {
+    if (S.parkLoading && !force) return S.parkPhotos || [];
     S.parkLoading = true;
-    return call('parkPhotoList').then(function (r) {
-      S.parkLoading = false;
+    var r = await call('parking');
+    S.parkLoading = false;
+    if (r && r.expired) { handleExpired(); return S.parkPhotos || []; }
+    if (!r || !r.ok) {
+      if (!silent) toast((r && r.msg) || '读取停车照片失败');
+      return S.parkPhotos || [];
+    }
+    try {
+      var o = JSON.parse(r.body) || {};
+      var d = o.data || (o.result && o.result.data) || o.result || {};
+      S.park = d;
+      S.parkPhotos = normalizeParkPhotos(d);
       S.parkLoaded = true;
-      if (r && r.ok && Array.isArray(r.photos)) {
-        S.parkPhotos = r.photos;
-        if ($('pk-grid')) paintParkSheet();
-      } else if (!silent) {
-        toast((r && r.msg) || '读取停车照片失败');
-      }
       updateParkCount();
       renderParkFloat();
-      return S.parkPhotos || [];
-    });
-  }
-  function parkCanAdd() {
-    if (S.parkUploading) { toast('正在上传，请稍候'); return false; }
-    if ((S.parkPhotos || []).length >= PARK_MAX) { toast('已上传 9 张，请先删除一张后再添加'); return false; }
-    return true;
+      if ($('pk-grid')) { paintParkSheet(); prefetchParkImages(); }
+      return S.parkPhotos;
+    } catch (e) { if (!silent) toast('停车照片数据解析失败'); return S.parkPhotos || []; }
   }
   function openMyParkSheet() {
     var h = '<div class="pk-head"><div><h3>停车拍照</h3>' +
-      '<p class="pk-sub">已保存 <b id="pk-count">' + ((S.parkPhotos || []).length) + '</b>/' + PARK_MAX + ' 张 · 最多九张，不要求传满</p></div>' +
+      '<p class="pk-sub">车辆停车后自动拍摄并上传到红旗云端，共 <b id="pk-count">' + ((S.parkPhotos || []).length) + '</b> 张</p></div>' +
       '<button class="pk-close" id="pk-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>' +
       '<div class="pk-grid" id="pk-grid"></div>' +
-      '<div class="pk-prog hidden" id="pk-prog"></div>' +
-      '<div class="pk-actions">' +
-      '<button class="pk-act primary" id="pk-cam" type="button"><svg class="ic"><use href="#i-camera"/></svg>拍照上传</button>' +
-      '<button class="pk-act" id="pk-alb" type="button"><svg class="ic"><use href="#i-download"/></svg>从相册选</button>' +
-      '</div>' +
-      '<p class="pk-tip">图片保存在本机，重启 App 后仍可查看；上传后会在页面右下角悬浮展示照片。</p>';
+      '<div class="pk-actions"><button class="pk-act primary" id="pk-refresh" type="button"><svg class="ic"><use href="#i-refresh"/></svg>刷新照片</button></div>' +
+      '<p class="pk-tip">照片由车辆自身摄像头拍摄并推送至云端，需要车辆开启「停车拍照」功能，并在停车熄火后触发上传。</p>';
     openSheet(h);
     $('pk-close').addEventListener('click', closeSheet);
-    $('pk-cam').addEventListener('click', function () { if (parkCanAdd()) $('pk-file-cam').click(); });
-    $('pk-alb').addEventListener('click', function () { if (parkCanAdd()) $('pk-file-album').click(); });
+    $('pk-refresh').addEventListener('click', function () { loadParking(false, true); });
     paintParkSheet();
-    loadParkPhotos(true).then(function () { if ($('pk-grid')) paintParkSheet(); });
+    loadParking(true, true).then(function () { if ($('pk-grid')) { paintParkSheet(); prefetchParkImages(); } });
   }
   function paintParkSheet() {
     var grid = $('pk-grid');
     if (!grid) return;
     var list = S.parkPhotos || [];
-    var cnt = $('pk-count');
-    if (cnt) cnt.textContent = list.length;
+    var cnt = $('pk-count'); if (cnt) cnt.textContent = list.length;
     var html = '';
     if (!list.length) {
-      html += '<div class="pk-empty">还没有停车照片<em>最多 9 张，不强制传满；先拍一张也可以</em></div>';
+      html += '<div class="pk-empty">暂无停车照片<em>车辆停车并开启停车拍照后，照片会自动上传到这里</em></div>';
     }
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
+      var inner = p.dataUrl ? '<img src="' + esc(p.dataUrl) + '" alt="' + esc(p.name || '停车照片') + '">' :
+        (p._err ? '<span class="pk-ph-err">' + esc(p._err) + '</span>' : '<span class="pk-ph-load">加载中…</span>');
       html += '<div class="pk-cell">' +
-        '<button class="pk-img-btn" type="button" data-pk-view="' + i + '" aria-label="查看停车照片"><img src="' + esc(p.url) + '" alt="' + esc(p.name || '停车照片') + '" loading="lazy"></button>' +
-        '<button class="pk-del" type="button" data-pk-del="' + esc(p.id) + '" aria-label="删除照片"><svg class="ic"><use href="#i-x"/></svg></button>' +
+        '<button class="pk-img-btn pk-ph" type="button" data-pk-view="' + i + '" aria-label="查看停车照片">' + inner + '</button>' +
         '</div>';
-    }
-    if (list.length < PARK_MAX) {
-      html += '<button class="pk-add" id="pk-add-tile" type="button"><svg class="ic"><use href="#i-camera"/></svg>' +
-        '<span>添加照片</span><em>还可上传 ' + (PARK_MAX - list.length) + ' 张</em></button>';
     }
     grid.classList.toggle('empty', !list.length);
     grid.innerHTML = html;
     grid.onclick = function (ev) {
       var t = ev.target;
       var vb = t && t.closest ? t.closest('[data-pk-view]') : null;
-      if (vb) { openParkLightbox(parseInt(vb.getAttribute('data-pk-view'), 10) || 0); return; }
-      var db = t && t.closest ? t.closest('[data-pk-del]') : null;
-      if (db) { handleParkDeleteTap(db); return; }
-      var ab = t && t.closest ? t.closest('#pk-add-tile') : null;
-      if (ab && parkCanAdd()) $('pk-file-album').click();
+      if (vb) { openParkLightbox(parseInt(vb.getAttribute('data-pk-view'), 10) || 0); }
     };
-  }
-  function paintParkBusy(busy, text) {
-    S.parkUploading = !!busy;
-    var cam = $('pk-cam'), alb = $('pk-alb');
-    if (cam) cam.disabled = !!busy;
-    if (alb) alb.disabled = !!busy;
-    var pr = $('pk-prog');
-    if (!pr) return;
-    if (busy) { pr.classList.remove('hidden'); pr.textContent = text || '正在上传…'; }
-    else { pr.classList.add('hidden'); pr.textContent = ''; }
-  }
-  function handleParkDeleteTap(btn) {
-    if (S.parkUploading) { toast('正在处理，请稍候'); return; }
-    if (btn.classList.contains('arm')) {
-      clearTimeout(S.parkDeleteTimer);
-      deleteParkPhoto(btn.getAttribute('data-pk-del'));
-      return;
-    }
-    var prev = document.querySelectorAll('.pk-del.arm');
-    for (var i = 0; i < prev.length; i++) { prev[i].classList.remove('arm'); prev[i].innerHTML = '<svg class="ic"><use href="#i-x"/></svg>'; }
-    clearTimeout(S.parkDeleteTimer);
-    btn.classList.add('arm');
-    btn.innerHTML = '<span>删除?</span>';
-    S.parkDeleteTimer = setTimeout(function () {
-      if (document.body.contains(btn)) { btn.classList.remove('arm'); btn.innerHTML = '<svg class="ic"><use href="#i-x"/></svg>'; }
-    }, 2600);
-  }
-  async function deleteParkPhoto(id) {
-    if (!id || S.parkUploading) return;
-    paintParkBusy(true, '正在删除…');
-    var r = await call('parkPhotoDelete', id);
-    paintParkBusy(false);
-    if (r && r.ok) {
-      S.parkPhotos = r.photos || [];
-      renderParkFloat(); updateParkCount(); paintParkSheet();
-      toast('已删除照片');
-    } else {
-      toast((r && r.msg) || '删除失败');
-    }
-  }
-  function readPhotoData(file) {
-    return new Promise(function (resolve) {
-      if (!file || !file.size) { resolve({ ok: false, msg: '图片文件为空' }); return; }
-      if (file.type && !/^image\//i.test(file.type)) { resolve({ ok: false, msg: '请选择图片文件' }); return; }
-      if (file.size > 30 * 1024 * 1024) { resolve({ ok: false, msg: '单张图片过大，请选择 30MB 以内的照片' }); return; }
-      var fr = new FileReader();
-      fr.onload = function () {
-        var im = new Image();
-        im.onload = function () {
-          try {
-            var w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
-            if (!w || !h) { resolve({ ok: false, msg: '无法读取图片尺寸' }); return; }
-            var maxSide = 1600;
-            var scale = Math.min(1, maxSide / Math.max(w, h));
-            var tw = Math.max(1, Math.round(w * scale)), th = Math.max(1, Math.round(h * scale));
-            var cv = document.createElement('canvas');
-            cv.width = tw; cv.height = th;
-            var ctx = cv.getContext('2d');
-            ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tw, th);
-            ctx.drawImage(im, 0, 0, tw, th);
-            var dataUrl = cv.toDataURL('image/jpeg', 0.84);
-            var guard = 0;
-            while (dataUrl.length > 4.5 * 1024 * 1024 && tw > 720 && guard++ < 4) {
-              tw = Math.max(1, Math.round(tw * 0.76)); th = Math.max(1, Math.round(th * 0.76));
-              cv.width = tw; cv.height = th;
-              ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, tw, th);
-              ctx.drawImage(im, 0, 0, tw, th);
-              dataUrl = cv.toDataURL('image/jpeg', 0.78);
-            }
-            resolve({ ok: true, dataUrl: dataUrl, w: tw, h: th });
-          } catch (e) { resolve({ ok: false, msg: '图片处理失败' }); }
-        };
-        im.onerror = function () { resolve({ ok: false, msg: '无法读取图片，可能是 HEIC 等特殊格式，请用系统截图或转为 JPG 后重试' }); };
-        im.src = fr.result;
-      };
-      fr.onerror = function () { resolve({ ok: false, msg: '读取图片失败' }); };
-      fr.readAsDataURL(file);
-    });
-  }
-  async function handleParkFiles(files) {
-    if (!files || !files.length) return;
-    if (S.parkUploading) { toast('正在上传，请稍候'); return; }
-    var arr = Array.prototype.slice.call(files);
-    if (!S.parkLoaded && !S.parkLoading) await loadParkPhotos(true);
-    var remain = PARK_MAX - ((S.parkPhotos || []).length);
-    if (remain <= 0) { toast('已上传 9 张，请先删除一张后再添加'); return; }
-    if (arr.length > remain) { toast('最多 9 张，本次只上传前 ' + remain + ' 张'); arr = arr.slice(0, remain); }
-    paintParkBusy(true, '准备上传…');
-    var done = 0, fail = 0, lastMsg = '';
-    for (var i = 0; i < arr.length; i++) {
-      paintParkBusy(true, '正在处理并上传 ' + (i + 1) + '/' + arr.length + '…');
-      var prep = await readPhotoData(arr[i]);
-      if (!prep.ok) { fail++; lastMsg = prep.msg || '图片处理失败'; continue; }
-      var r = await call('parkPhotoUpload', arr[i].name || ('停车照片 ' + (i + 1)), prep.dataUrl);
-      if (r && r.ok) {
-        S.parkPhotos = r.photos || S.parkPhotos;
-        S.parkLoaded = true;
-        done++;
-        renderParkFloat(); updateParkCount(); paintParkSheet();
-      } else {
-        fail++; lastMsg = (r && r.msg) || '上传失败';
-        if (r && r.code === 'FULL') break;
-      }
-    }
-    paintParkBusy(false);
-    paintParkSheet();
-    if (done > 0) toast(fail ? ('已上传 ' + done + ' 张，' + fail + ' 张未成功' + (lastMsg ? '：' + lastMsg : '')) : ('已上传 ' + done + ' 张照片'));
-    else if (fail > 0) toast(lastMsg || '上传失败');
   }
   function openParkLightbox(idx) {
     var list = S.parkPhotos || [];
@@ -3878,15 +3778,20 @@
     if (S.parkLightbox < 0 || S.parkLightbox >= list.length) { closeParkLightbox(); return; }
     var p = list[S.parkLightbox];
     var img = $('pkl-img');
-    if (img) img.src = p.url;
-    var idx = $('pkl-idx');
-    if (idx) idx.textContent = (S.parkLightbox + 1) + ' / ' + list.length;
+    if (img) {
+      if (p.dataUrl) { img.src = p.dataUrl; img.style.visibility = 'visible'; }
+      else {
+        img.removeAttribute('src'); img.style.visibility = 'hidden';
+        fetchParkImage(p).then(function () { if (S.parkLightbox >= 0) { paintParkLightbox(); paintParkSheet(); } });
+      }
+    }
+    var idx = $('pkl-idx'); if (idx) idx.textContent = (S.parkLightbox + 1) + ' / ' + list.length;
     var cap = $('pkl-cap');
     if (cap) {
       var ds = '';
       if (p.ts) {
         var ts = new Date(p.ts);
-        ds = (ts.getMonth() + 1) + '月' + ts.getDate() + '日 ' + ('0' + ts.getHours()).slice(-2) + ':' + ('0' + ts.getMinutes()).slice(-2);
+        if (!isNaN(ts.getTime())) ds = (ts.getMonth() + 1) + '月' + ts.getDate() + '日 ' + ('0' + ts.getHours()).slice(-2) + ':' + ('0' + ts.getMinutes()).slice(-2);
       }
       cap.textContent = (p.name || '停车照片') + (ds ? ' · ' + ds : '');
     }
@@ -5218,10 +5123,6 @@
     if ($('prof-pw-reset')) $('prof-pw-reset').addEventListener('click', openPinResetSheet);
     if ($('car-park')) $('car-park').addEventListener('click', openMyParkSheet);
     if ($('park-float')) $('park-float').addEventListener('click', openMyParkSheet);
-    var pkc = $('pk-file-cam');
-    if (pkc) pkc.addEventListener('change', function () { var arr = Array.prototype.slice.call(this.files || []); this.value = ''; handleParkFiles(arr); });
-    var pka = $('pk-file-album');
-    if (pka) pka.addEventListener('change', function () { var arr = Array.prototype.slice.call(this.files || []); this.value = ''; handleParkFiles(arr); });
     if ($('pkl-close')) $('pkl-close').addEventListener('click', closeParkLightbox);
     if ($('pkl-prev')) $('pkl-prev').addEventListener('click', function () { stepParkLightbox(-1); });
     if ($('pkl-next')) $('pkl-next').addEventListener('click', function () { stepParkLightbox(1); });
