@@ -30,6 +30,32 @@
     });
   }
 
+  /* ---------------- 控车加速：快速确认 + 后台回传最终结果 ---------------- */
+  var ctrlWait = {};
+  window.__controlResult = function (id, payload) {
+    var w = ctrlWait[id];
+    delete ctrlWait[id];
+    if (!payload) return;
+    var label = (w && w.label) || '指令';
+    if (payload.state === 'FAILED') {
+      S.opt = {};
+      toast('✗ ' + label + ' 失败：' + (payload.msg || '请稍后重试'));
+    } else if (payload.state === 'IN_PROGRESS') {
+      S.opt = {};
+      toast(label + '：' + (payload.msg || '指令已下发，车辆长时间无响应'));
+    }
+    refreshAll(false, true);
+  };
+  function callControl(op, type, ext, label) {
+    return new Promise(function (resolve) {
+      var id = 'cb' + (++seq);
+      pending[id] = resolve;
+      ctrlWait[id] = { label: label || '指令', type: type, op: op };
+      try { N.controlFast(op, type, ext || '{}', id); }
+      catch (e) { delete pending[id]; delete ctrlWait[id]; resolve({ ok: false, msg: '调用失败：' + e }); }
+    });
+  }
+
   /* ---------------- 全局状态 ---------------- */
   var S = {
     loggedIn: false, phone: '', nickName: '', bio: '', aid: '', hqAid: '', vin: '', pin: '', version: '0.0.0.16', avatar: '', paint: 'silver', paintOpen: true, mode3d: false, modePano: false, carMode: '2d', modeOpen: false,
@@ -3084,7 +3110,7 @@
     ctrlBusy = true;
     btn.classList.add('busy');
     toast(label + ' · 指令已下发…');
-    var res = await call('control', op, type, '{}');
+    var res = await callControl(op, type, '{}', label);
     btn.classList.remove('busy');
     ctrlBusy = false;
     if (res && res.expired) return handleExpired();
@@ -3727,7 +3753,7 @@
       if (needEng) {
         if (needAc && acOk) await hqSleep(600);
         toast(acOk ? '空调已开启，正在启动车辆…' : '一键启动：正在启动车辆…');
-        var r1 = await call('control', 'OPEN', 'ENGINE', '{}');
+        var r1 = await callControl('OPEN', 'ENGINE', '{}', '启动车辆');
         if (r1 && r1.expired) return handleExpired();
         if (r1 && r1.ok) { S.engineOn = true; setOpt('engine', true); engOk = true; }
         else engMsg = (r1 && r1.msg) || '车辆未响应';
@@ -3779,7 +3805,7 @@
         if (r1 && r1.ok) { S.acOn = false; setOpt('ac', false); } else ok = false;
       }
       if (!acOnly && S.engineOn) {
-        var r2 = await call('control', 'CLOSE', 'ENGINE', '{}');
+        var r2 = await callControl('CLOSE', 'ENGINE', '{}', '远程熄火');
         if (r2 && r2.ok) { S.engineOn = false; setOpt('engine', false); } else ok = false;
       }
       toast(ok ? (acOnly ? '✓ 空调已关闭' : (hadEngine ? '✓ 空调与车辆已关闭' : '✓ 空调已关闭')) : '部分指令未成功，请稍后重试');
@@ -3793,7 +3819,7 @@
     if (!S.pin) { toast('请先设置服务安全密码'); openPinSheet(); return; }
     oneKeyBusy = true; renderOneKey();
     try {
-      var r = await call('control', 'CLOSE', 'ENGINE', '{}');
+      var r = await callControl('CLOSE', 'ENGINE', '{}', '远程熄火');
       if (r && r.ok) { S.engineOn = false; setOpt('engine', false); toast('✓ 远程熄火成功'); }
       else toast('熄火失败：' + ((r && r.msg) || '请稍后重试'));
     } finally {
@@ -4265,7 +4291,7 @@
     var btn = $('map-horn'); if (!btn) return;
     ctrlBusy = true; btn.classList.add('busy');
     toast('闪灯鸣笛 · 指令已下发…');
-    var res = await call('control', 'OPEN', 'FIND_VEHICLE', '{}');
+    var res = await callControl('OPEN', 'FIND_VEHICLE', '{}', '闪灯鸣笛');
     ctrlBusy = false; btn.classList.remove('busy');
     if (res && res.expired) return handleExpired();
     if (res && res.ok) {

@@ -197,6 +197,10 @@ apply_ui_drive(web)
 from ui_vehicle_patch import apply_vehicle_display
 apply_vehicle_display(web)
 
+# ---- iOS 补丁（v0.0.0.53）：控车加速（快速确认 + 后台回传结果） ----
+from ui_speed_patch import apply_ui_speed
+apply_ui_speed(web)
+
 # ---- iOS 补丁（v0.0.0.51）：移除 2.5D / 3D 车模资源与入口，压缩安装包 ----
 from strip_3d_patch import apply_strip_3d
 apply_strip_3d(web)

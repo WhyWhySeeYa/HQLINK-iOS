@@ -202,6 +202,10 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "control":
             handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3))
 
+        case "controlFast":
+            // 快速确认：服务端受理即回传，最终执行结果由后台轮询调用 window.__controlResult
+            handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3), fast: true)
+
         case "controlAir":
             handleControl(op: s(a, 0), opType: s(a, 1), ext: s(a, 2), cb: s(a, 3), air: true)
 
@@ -545,7 +549,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         return (st, em)
     }
 
-    private func handleControl(op: String, opType: String, ext: String, cb: String, air: Bool = false, official: Bool = false, widget: Bool = false) {
+    private func handleControl(op: String, opType: String, ext: String, cb: String, air: Bool = false, official: Bool = false, widget: Bool = false, fast: Bool = false) {
         let extJson = ext.isEmpty ? "{}" : ext
         let finish: (HQResult) -> Void = { [weak self] r in
             guard let self = self else { return }
@@ -560,38 +564,11 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
                 return
             }
             let operationId = opId
-            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-                let deadline = Date().timeIntervalSince1970 + 45
-                while Date().timeIntervalSince1970 < deadline {
-                    Thread.sleep(forTimeInterval: 0.7)
-                    guard let strong = self else { return }
-                    var out: (String, String) = ("", "")
-                    if air {
-                        out = strong.parsePoll(strong.api.pollAirSync(operationId))
-                        if out.0.isEmpty { out = strong.parsePoll(strong.api.pollSync(operationId)) }
-                    } else {
-                        out = strong.parsePoll(strong.api.pollSync(operationId))
-                    }
-                    let st = out.0, em = out.1
-                    if st == "SUCCEED" {
-                        DispatchQueue.main.async {
-                            strong.reply(cb, ["ok": true, "state": "SUCCEED", "msg": "执行成功"])
-                        }
-                        return
-                    }
-                    if st == "FAILED" {
-                        let msg = em.isEmpty ? "车辆执行失败" : em
-                        DispatchQueue.main.async {
-                            strong.reply(cb, ["ok": false, "state": "FAILED", "msg": msg])
-                        }
-                        return
-                    }
-                }
-                DispatchQueue.main.async {
-                    self?.reply(cb, ["ok": true, "state": "IN_PROGRESS",
-                                     "msg": "指令已下发，车辆长时间无响应（可能已离线）"])
-                }
+            if fast {
+                // 快速确认：服务端已受理立即返回，JS 先行反馈；最终结果由后台轮询回传 window.__controlResult
+                self.reply(cb, ["ok": true, "state": "PENDING", "msg": "指令已下发", "opId": operationId])
             }
+            self.pollControl(operationId: operationId, air: air, fast: fast, cb: cb)
         }
         if air {
             api.airControl(op, opType, extJson, completion: finish)
@@ -601,6 +578,51 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             api.controlWidget(op, opType, extJson, completion: finish)
         } else {
             api.control(op, opType, extJson, completion: finish)
+        }
+    }
+
+    /// 轮询控车执行结果：首个轮询立即发出，按已耗时自适应间隔（前 5 秒约 0.3s/次，5~15 秒 0.6s/次，之后 1s/次）。
+    private func pollControl(operationId: String, air: Bool, fast: Bool, cb: String) {
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let start = Date()
+            let deadline = start.timeIntervalSince1970 + 45
+            while Date().timeIntervalSince1970 < deadline {
+                guard let strong = self else { return }
+                let t0 = Date()
+                var out: (String, String) = ("", "")
+                if air {
+                    out = strong.parsePoll(strong.api.pollAirSync(operationId))
+                    if out.0.isEmpty { out = strong.parsePoll(strong.api.pollSync(operationId)) }
+                } else {
+                    out = strong.parsePoll(strong.api.pollSync(operationId))
+                }
+                let st = out.0, em = out.1
+                if st == "SUCCEED" {
+                    strong.deliverControl(fast: fast, cb: cb, payload: ["ok": true, "state": "SUCCEED", "msg": "执行成功"])
+                    return
+                }
+                if st == "FAILED" {
+                    let msg = em.isEmpty ? "车辆执行失败" : em
+                    strong.deliverControl(fast: fast, cb: cb, payload: ["ok": false, "state": "FAILED", "msg": msg])
+                    return
+                }
+                let elapsed = Date().timeIntervalSince(start)
+                let target: TimeInterval = elapsed < 5 ? 0.3 : (elapsed < 15 ? 0.6 : 1.0)
+                let took = Date().timeIntervalSince(t0)
+                Thread.sleep(forTimeInterval: max(0.05, target - took))
+            }
+            self?.deliverControl(fast: fast, cb: cb, payload: ["ok": true, "state": "IN_PROGRESS",
+                                                                 "msg": "指令已下发，车辆长时间无响应（可能已离线）"])
+        }
+    }
+
+    private func deliverControl(fast: Bool, cb: String, payload: [String: Any]) {
+        if fast {
+            let idLit = HQJson.literal(cb)
+            let lit = HQJson.literal(payload)
+            eval("window.__controlResult&&window.__controlResult(\(idLit),\(lit))")
+        } else {
+            reply(cb, payload)
         }
     }
 }
