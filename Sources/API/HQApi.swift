@@ -71,61 +71,6 @@ final class HQApi {
         return s.addingPercentEncoding(withAllowedCharacters: allowed) ?? s
     }
 
-    // MARK: - VIN 自动解析（多账号隔离：每个账号只用自己的车）
-
-    private let vinLock = NSLock()
-
-    /// 从网关返回体中按字段特征提取 17 位 VIN（对齐 HQLINK_WEB extractVinFromBody）
-    private func extractVinFromBody(_ body: String) -> String {
-        guard let root = HQJson.object(body) else { return "" }
-        var found = ""
-        func add(_ v: Any?) {
-            if found.count == 17 { return }
-            let s = HQJson.str(v).trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-            if HQStore.isValidVin(s) { found = s }
-        }
-        func walk(_ v: Any, _ depth: Int) {
-            if found.count == 17 || depth > 5 { return }
-            if let arr = v as? [Any] {
-                for it in arr.prefix(5) { walk(it, depth + 1); if found.count == 17 { return } }
-                return
-            }
-            guard let d = v as? [String: Any] else { return }
-            for k in ["vin", "vinCode", "defaultVin", "defaultVIN", "selectedVin"] { add(d[k]); if found.count == 17 { return } }
-            add(d["data"]); add(d["result"])
-            if found.count == 17 { return }
-            for k in ["vehicleInfoVO", "vehicleInfo", "data", "result"] {
-                if let sub = d[k] { walk(sub, depth + 1); if found.count == 17 { return } }
-            }
-        }
-        walk(root, 0)
-        return found
-    }
-
-    /// 取当前账号的 VIN；未解析/格式不对时用登录令牌向官方查询默认车辆 VIN 并写入该账号名下。
-    @discardableResult
-    private func ensureVin() -> String {
-        let cur = store.vin
-        if HQStore.isValidVin(cur) { return cur }
-        vinLock.lock()
-        defer { vinLock.unlock() }
-        let again = store.vin
-        if HQStore.isValidVin(again) { return again }
-        let aid = store.aid, token = store.token
-        if aid.isEmpty || token.isEmpty { return again }
-        _ = ensureClock()
-        let url = HQConfig.host + "/fusionLayer/ownership/queryDefaultVinByUserId?aid=" + HQApi.urlEncode(aid) + "&token=" + HQApi.urlEncode(token)
-        let r = execute(makeRequest(url, auth: true, contentType: "application/json"))
-        if r.ok {
-            let v = extractVinFromBody(r.body)
-            if HQStore.isValidVin(v) {
-                store.setVin(v)
-                return v
-            }
-        }
-        return again
-    }
-
     private func baseHeaders() -> [String: String] {
         let st = signt
         let nc = HQCrypto.nonce()
@@ -291,15 +236,15 @@ final class HQApi {
     // MARK: - 车况 / 位置 / 驾驶 / 控车
 
     func snapshot(completion: @escaping (HQResult) -> Void) {
-        runRetry({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/vehicle-status/public/condition/getSnapshotV2", ["vin": vin]) }, completion)
+        runRetry({ self.postJSON(HQConfig.host + "/vehicle-status/public/condition/getSnapshotV2", ["vin": self.store.vin]) }, completion)
     }
 
     func location(completion: @escaping (HQResult) -> Void) {
-        runRetry({ let vin = self.ensureVin(); return self.execute(self.makeRequest(HQConfig.host + "/location/public/location/getLastLocation?uniqueId=" + vin)) }, completion)
+        runRetry({ self.execute(self.makeRequest(HQConfig.host + "/location/public/location/getLastLocation?uniqueId=" + self.store.vin)) }, completion)
     }
 
     func vhlInfo(completion: @escaping (HQResult) -> Void) {
-        run({ let vin = self.ensureVin(); return self.execute(self.makeRequest(HQConfig.host + "/vehicle-customer/vehCusRelation/getVhlInfo?vin=" + vin)) }, completion)
+        run({ self.execute(self.makeRequest(HQConfig.host + "/vehicle-customer/vehCusRelation/getVhlInfo?vin=" + self.store.vin)) }, completion)
     }
 
     func vehicleInfo(completion: @escaping (HQResult) -> Void) {
@@ -312,12 +257,9 @@ final class HQApi {
                let list = data["vehicleInfoVO"] as? [[String: Any]],
                let first = list.first,
                let vi = first["vehicleInfo"] as? [String: Any] {
-                let vin = HQJson.str(vi["vin"]).trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-                if HQStore.isValidVin(vin) {
-                    self.store.setVin(vin)
-                } else {
-                    let fallback = self.extractVinFromBody(r.body)
-                    if HQStore.isValidVin(fallback) { self.store.setVin(fallback) }
+                let vin = HQJson.str(vi["vin"]).trimmingCharacters(in: .whitespacesAndNewlines)
+                if !vin.isEmpty && self.store.vin != vin {
+                    self.store.set("vin", vin)
                 }
                 // 从官方车辆详情响应里自动探测本车支持的远控功能（以服务端数据为准）
                 let probe = HQCapabilityProbe.scan(o)
@@ -339,43 +281,6 @@ final class HQApi {
         }, completion)
     }
 
-    /// 通用图片下载（停车照片等）：使用 imageSession（放宽私有证书校验），压缩到最长边 1600px 的 JPEG 后返回 dataURL
-    func fetchImageDataUrl(_ urlString: String, completion: @escaping ([String: Any]) -> Void) {
-        bg.async {
-            var s = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
-            if s.hasPrefix("//") { s = "https:" + s }
-            if !s.lowercased().hasPrefix("http://") && !s.lowercased().hasPrefix("https://") && s.hasPrefix("/") {
-                s = HQConfig.host + s
-            }
-            guard let url = URL(string: s), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
-                DispatchQueue.main.async { completion(["ok": false, "msg": "图片地址无效"]) }
-                return
-            }
-            var req = URLRequest(url: url)
-            req.setValue(HQConfig.userAgent, forHTTPHeaderField: "User-Agent")
-            let raw = self.client.sendSync(req, session: self.client.imageSession, timeout: 20)
-            guard raw.error == nil, let data = raw.data, !data.isEmpty else {
-                DispatchQueue.main.async { completion(["ok": false, "msg": "图片下载失败"]) }
-                return
-            }
-            if data.count > 15 * 1024 * 1024 {
-                DispatchQueue.main.async { completion(["ok": false, "msg": "图片过大"]) }
-                return
-            }
-            guard let img = UIImage(data: data) else {
-                DispatchQueue.main.async { completion(["ok": false, "msg": "图片格式不支持"]) }
-                return
-            }
-            let scaled = ImageTools.scaledDown(img, maxSide: 1600)
-            guard let out = scaled.jpegData(compressionQuality: 0.86), !out.isEmpty else {
-                DispatchQueue.main.async { completion(["ok": false, "msg": "图片处理失败"]) }
-                return
-            }
-            let dataUrl = "data:image/jpeg;base64," + out.base64EncodedString()
-            DispatchQueue.main.async { completion(["ok": true, "dataUrl": dataUrl]) }
-        }
-    }
-
     /// 下载官方车图为 dataURL（图片域名可能用 FAW 私有证书 → imageSession trust-all）
     private func downloadCarImage(_ urlString: String) {
         bg.async {
@@ -395,11 +300,11 @@ final class HQApi {
     }
 
     func driveSta(completion: @escaping (HQResult) -> Void) {
-        run({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/drive-behavior/public/drive/getAppDriveSta", ["vin": vin]) }, completion)
+        run({ self.postJSON(HQConfig.host + "/drive-behavior/public/drive/getAppDriveSta", ["vin": self.store.vin]) }, completion)
     }
 
     func driveHistory(completion: @escaping (HQResult) -> Void) {
-        run({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/drive-behavior/public/ev-drive/getHistoryDriveInfos", ["vin": vin]) }, completion)
+        run({ self.postJSON(HQConfig.host + "/drive-behavior/public/ev-drive/getHistoryDriveInfos", ["vin": self.store.vin]) }, completion)
     }
 
     func driveSummary(_ period: String, completion: @escaping (HQResult) -> Void) {
@@ -407,27 +312,25 @@ final class HQApi {
         if period == "week" { path = "/drive-behavior/public/ev-drive/getWeekDriveInfos" }
         else if period == "month" { path = "/drive-behavior/public/ev-drive/getMonthDriveInfos" }
         else { path = "/drive-behavior/public/ev-drive/getYearDriveInfos" }
-        run({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + path, ["vin": vin]) }, completion)
+        run({ self.postJSON(HQConfig.host + path, ["vin": self.store.vin]) }, completion)
     }
 
     func driveList(_ pageIndex: Int, _ pageSize: Int, completion: @escaping (HQResult) -> Void) {
         let pi = pageIndex < 1 ? 1 : pageIndex
         let ps = pageSize < 1 ? 10 : min(pageSize, 50)
         run({
-            let vin = self.ensureVin()
-            return self.postJSON(HQConfig.host + "/drive-behavior/public/ev-drive/getDriveInfoList",
-                                 ["vin": vin, "pageIndex": pi, "pageSize": ps])
+            self.postJSON(HQConfig.host + "/drive-behavior/public/ev-drive/getDriveInfoList",
+                          ["vin": self.store.vin, "pageIndex": pi, "pageSize": ps])
         }, completion)
     }
 
-    func parkingPhoto(_ opId: String = "", completion: @escaping (HQResult) -> Void) {
-        let oid = opId.trimmingCharacters(in: .whitespacesAndNewlines)
-        runRetry({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": oid, "vin": vin]) }, completion)
+    func parkingPhoto(completion: @escaping (HQResult) -> Void) {
+        run({ self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": "", "vin": self.store.vin]) }, completion)
     }
 
     func control(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {
         run({
-            var o: [String: Any] = ["vin": self.ensureVin(), "op": op]
+            var o: [String: Any] = ["vin": self.store.vin, "op": op]
             if !opType.isEmpty { o["opType"] = opType }
             o["pin"] = HQCrypto.encPin(self.store.pin)
             o["source"] = "APP"
@@ -458,7 +361,7 @@ final class HQApi {
             let body: [String: Any] = [
                 "version": 1,
                 "deviceId": rawDevice,
-                "vin": self.ensureVin(),
+                "vin": self.store.vin,
                 "pin": HQCrypto.encPin(self.store.pin),
                 "source": "user",
                 "opType": opType,
@@ -485,7 +388,7 @@ final class HQApi {
                 "opType": opType,
                 "pin": HQCrypto.encPin(self.store.pin),
                 "source": "user",
-                "vin": self.ensureVin(),
+                "vin": self.store.vin,
                 "extendAttribute": ext
             ]
             return self.execute(self.makeRequest(HQConfig.host + "/ca-vehicle-control/public/control/control?source=user",
@@ -503,7 +406,7 @@ final class HQApi {
             var o: [String: Any] = [
                 "version": 1,
                 "deviceId": rawDevice,
-                "vin": self.ensureVin(),
+                "vin": self.store.vin,
                 "pin": HQCrypto.encPin(self.store.pin),
                 "source": "user",
                 "opType": opType,
@@ -529,8 +432,7 @@ final class HQApi {
     /// 空调类控车轮询（官方 ca-ac-control/public/control/polling）
     func pollAirSync(_ operationId: String) -> HQResult {
         let url = HQConfig.host + "/ca-ac-control/public/control/polling"
-        let vin = store.vin.isEmpty ? ensureVin() : store.vin
-        return execute(makeRequest(url, method: "POST", body: jsonBody(["operationId": operationId, "vin": vin]), auth: true, contentType: "application/json"))
+        return execute(makeRequest(url, method: "POST", body: jsonBody(["operationId": operationId, "vin": store.vin]), auth: true, contentType: "application/json"))
     }
 
     // MARK: - 官方控车安全码（6 位 PIN）修改 / 重置
@@ -584,7 +486,7 @@ final class HQApi {
             "ruleFlag=defaultRule",
             "useFlag=carOwner_app_resetPinCode",
             "pinCode=" + HQApi.urlEncode(HQCrypto.encPin(p)),
-            "vin=" + HQApi.urlEncode(self.ensureVin()),
+            "vin=" + HQApi.urlEncode(self.store.vin),
             "dealType=encrypt",
             "version=1"
         ].joined(separator: "&")

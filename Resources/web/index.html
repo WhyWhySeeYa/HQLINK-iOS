@@ -130,7 +130,6 @@
       </div>
       <div class="top-r">
         <button class="sos-top" id="btn-sos" aria-label="急救呼叫"><svg class="ic"><use href="#i-phone"/></svg><span>急救呼叫</span></button>
-        <button class="car-park-btn" id="car-park" aria-label="停车拍照"><span class="cpb-ic"><svg class="ic"><use href="#i-camera"/></svg></span><span class="cpb-txt"><b>停车拍照</b></span></button>
       </div>
     </div>
     <button class="top-loc" id="btn-map" aria-label="查看车辆位置">
@@ -541,12 +540,6 @@
     <div class="sub-body" id="drv-body"></div>
   </section>
 
-  <button id="park-float" class="park-float hidden" type="button" aria-label="查看停车照片">
-    <span class="pf-thumbs" id="pf-thumbs"></span>
-    <span class="pf-meta"><b>停车拍照</b><em id="pf-count">0/9 张</em></span>
-    <svg class="ic chev"><use href="#i-chev"/></svg>
-  </button>
-
   <nav class="dock" id="dock">
     <button data-tab="car" class="on"><svg class="ic"><use href="#i-car"/></svg><span>爱车</span></button>
     <button data-tab="service"><svg class="ic"><use href="#i-wrench"/></svg><span>服务</span></button>
@@ -562,20 +555,6 @@
     <div id="sheet-body"></div>
   </div>
 </div>
-
-<div id="park-lightbox" class="pk-lightbox hidden">
-  <div class="pkl-top">
-    <span id="pkl-idx">1 / 1</span>
-    <button class="pkl-close" id="pkl-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button>
-  </div>
-  <div class="pkl-stage">
-    <button class="pkl-nav pkl-prev" id="pkl-prev" type="button" aria-label="上一张"><svg class="ic"><use href="#i-back"/></svg></button>
-    <img id="pkl-img" alt="停车照片">
-    <button class="pkl-nav pkl-next" id="pkl-next" type="button" aria-label="下一张"><svg class="ic"><use href="#i-chev"/></svg></button>
-  </div>
-  <div class="pkl-foot" id="pkl-cap"></div>
-</div>
-
 
 <!-- ============ 车辆位置地图（二级页） ============ -->
 <section id="map-page" class="mappage hidden">

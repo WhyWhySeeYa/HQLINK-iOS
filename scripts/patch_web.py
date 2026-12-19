@@ -47,7 +47,7 @@ patch("app.js", [
     ("      var b64 = N.makeQr ? N.makeQr(code) : '';",
      "      var b64 = await call('makeQr', code) || '';"),
     ("      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n      }",
-     "      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n        if (!S.vin) { S.vin = vi.vin; setTimeout(function () { refreshAll(false, true); }, 80); }\n      }", "var realVin = String(vi.vin)"),
+     "      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n        if (!S.vin) { S.vin = vi.vin; setTimeout(function () { refreshAll(false, true); }, 80); }\n      }"),
     ("  function applySyncCode() {\n    var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();\n    if (!v) { toast('请先粘贴同步码'); return; }\n    var r = null;\n    try { r = JSON.parse(N.importSession(v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }",
      "  async function applySyncCode() {\n    var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();\n    if (!v) { toast('请先粘贴同步码'); return; }\n    var r = null;\n    try { r = JSON.parse(await call('importSession', v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }", "async function applySyncCode()"),
 ])
@@ -123,7 +123,7 @@ patch("app.js", [
 # ---- iOS 补丁（v0.0.0.25）：油量顺序/容错、本地通知、驾驶数据卡片样式 ----
 patch("app.js", [
     ("    applySnapshot(rs[0]);\n    applyLocation(rs[1]);\n    applyVehicle(rs[2]);",
-     "    applyVehicle(rs[2]);\n    applySnapshot(rs[0]);\n    applyLocation(rs[1]);", "var vinChanged = applyVehicle(rv);"),
+     "    applyVehicle(rs[2]);\n    applySnapshot(rs[0]);\n    applyLocation(rs[1]);"),
     ('  function applySnapshot(r) {',
      "  function hqNotifyOnce(key, title, body, gapMs) {\n    if (!N || !N.notify) return;\n    try {\n      var last = Number(localStorage.getItem('hqlink_notify_' + key) || 0);\n      if (Date.now() - last < gapMs) return;\n      localStorage.setItem('hqlink_notify_' + key, String(Date.now()));\n    } catch (e) {}\n    try { call('notify', title, body, key); } catch (e2) {}\n  }\n  function applySnapshot(r) {", "  function hqNotifyOnce("),
     ("    $('s-tire').textContent = avg == null ? '—' : avg.toFixed(1);\n\n    var ot = body.result && body.result.onlineTime;",
@@ -153,7 +153,7 @@ patch("app.js", [
     ("    if (_cs) return _cs.indexOf(t) >= 0;\n    if (CAP_HIDDEN.indexOf(t) >= 0) return false;",
      "    if (_cs) return _cs.indexOf(t) >= 0;\n    if (CAP_HIDDEN.indexOf(t) >= 0) return false;\n    if (!capSignalOk(t)) return false;"),
     ("    var map = (body.result && body.result.mapData) || {};\n    S.snap = map;",
-     "    var map = (body.result && body.result.mapData) || {};\n    S.snap = map;\n    S.snapKeys = Object.keys(map);\n    try { window.__HQ_SNAP_DIAG = 'body=' + Object.keys(body).join(',') + ' | result=' + Object.keys(body.result || {}).join(',') + ' | map(' + S.snapKeys.length + ')=' + S.snapKeys.join(','); } catch (e) {}\n    if (S.vehicle) { var _ci2 = resolveCapabilities(S.vehicle); var _k2 = _ci2.supported.join(',') + '|' + _ci2.label; if (_k2 !== S.capsKey) { S.capInfo = _ci2; S.capsKey = _k2; buildCtrl(); updateCtrlState(); } }", "S.snapKeys = Object.keys(map);"),
+     "    var map = (body.result && body.result.mapData) || {};\n    S.snap = map;\n    S.snapKeys = Object.keys(map);\n    try { window.__HQ_SNAP_DIAG = 'body=' + Object.keys(body).join(',') + ' | result=' + Object.keys(body.result || {}).join(',') + ' | map(' + S.snapKeys.length + ')=' + S.snapKeys.join(','); } catch (e) {}\n    if (S.vehicle) { var _ci2 = resolveCapabilities(S.vehicle); var _k2 = _ci2.supported.join(',') + '|' + _ci2.label; if (_k2 !== S.capsKey) { S.capInfo = _ci2; S.capsKey = _k2; buildCtrl(); updateCtrlState(); } }"),
     ("    for (var c = 0; c < CTRL_CATALOG.length; c++) {\n      var cat = CTRL_CATALOG[c];\n      if (!feats[cat.key]) continue;\n      var gi = groups.indexOf(cat.group);",
      "    for (var c = 0; c < CTRL_CATALOG.length; c++) {\n      var cat = CTRL_CATALOG[c];\n      if (!feats[cat.key]) continue;\n      var _hasItem = false;\n      for (var _hi2 = 0; _hi2 < cat.items.length; _hi2++) if (itemSupported(cat.items[_hi2], info)) { _hasItem = true; break; }\n      if (!_hasItem) continue;\n      var gi = groups.indexOf(cat.group);"),
     ("      (CAP_HIDDEN.length ? '<p style=\"font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all\">已自动隐藏不支持功能：' + esc(CAP_HIDDEN.join(',')) + '</p>' : '') +\n      '<button class=\"btn ghost\" id=\"about-close\">关闭</button>');",
@@ -204,10 +204,6 @@ apply_ui_speed(web)
 # ---- iOS 补丁（v0.0.0.54）：快捷空调修复 / 快照轻刷新 / 冷启动缓存 / 安全码修改重置 ----
 from ui_polish_patch import apply_ui_polish
 apply_ui_polish(web, resources)
-
-# ---- iOS 补丁（v0.0.0.55）：停车拍照（本机存储）+ 多账号 VIN 自动解析隔离 ----
-from ui_parking_patch import apply_ui_parking
-apply_ui_parking(web, resources)
 
 # ---- iOS 补丁（v0.0.0.51）：移除 2.5D / 3D 车模资源与入口，压缩安装包 ----
 from strip_3d_patch import apply_strip_3d

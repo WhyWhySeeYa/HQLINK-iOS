@@ -177,8 +177,7 @@ def apply_vehicle_display(web):
     replace('setTimeout(svcNavStore, 140);', 'setTimeout(function () { navigateToDealer(selectedDealer); }, 140);')
     replace('var hasStart = t.startlongitude != null && t.startlatitude != null;', 'var hasStart = hasMapPoint(t.startlatitude, t.startlongitude);')
     replace('var hasEnd = t.endlongitude != null && t.endlatitude != null;', 'var hasEnd = hasMapPoint(t.endlatitude, t.endlongitude);')
-    _trip_end = '\n  /* ---------------- 停车拍照：车辆拍摄' if '\n  /* ---------------- 停车拍照：车辆拍摄' in js else '\n  async function loadParking()'
-    block('    function fillTripPlace(', '    function fillTripPlace(', _trip_end, TRIP_PLACES)
+    block('    function fillTripPlace(', '    function fillTripPlace(', '\n  async function loadParking()', TRIP_PLACES)
     replace('''    try { N.openMap(MAP.car.lat.toFixed(6), MAP.car.lng.toFixed(6)); }
     catch (e) { toast('未找到可用的地图应用'); }''', "    openDestination(MAP.car.lat.toFixed(6), MAP.car.lng.toFixed(6), '车辆位置');")
     if js.count('N.openMap(') != 1:

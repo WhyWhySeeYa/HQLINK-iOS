@@ -156,22 +156,11 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             api.driveList(Int(s(a, 0)) ?? 1, Int(s(a, 1)) ?? 10) { [weak self] r in self?.reply(cb, r.dict()) }
 
         case "parking":
-            // 兼容 call('parking') 与 call('parking', opId)：带 operationId 时查询该次操作对应的锁车照片
-            let hasOp = a.count >= 2
-            let opId = hasOp ? s(a, 0) : ""
-            let cb = hasOp ? s(a, 1) : s(a, 0)
-            api.parkingPhoto(opId) { [weak self] r in self?.reply(cb, r.dict()) }
+            let cb = s(a, 0)
+            api.parkingPhoto { [weak self] r in self?.reply(cb, r.dict()) }
 
         case "setPin":
             store.setPin(s(a, 0))
-
-        case "setVin":
-            store.setVin(s(a, 0))
-
-        case "fetchImage":
-            // 下载车辆云端照片/头像等图片并转 dataURL（FAW 私有证书域名由 imageSession 处理）
-            let url = s(a, 0), cb = s(a, 1)
-            api.fetchImageDataUrl(url) { [weak self] r in self?.reply(cb, r) }
 
         case "sendPinCode":
             let cb = s(a, 0)
@@ -357,12 +346,6 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
-    /// 切换账号后清掉上一账号/车型的派生缓存（VIN 按账号隔离保存在 HQStore，不受影响）
-    private func clearVehicleCaches() {
-        store.removeKeys(["capTypes", "vehDiag", "vehDiag2", "vehInfoKeys",
-                          "officialCarImgUrl", "officialCarImgData", "officialCarGlbUrl", "officialCarGlbLocal"])
-    }
-
     private func handleLogin(phone: String, r: HQResult, cb: String) {
         if !r.ok {
             reply(cb, r.dict())
@@ -397,9 +380,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         if !sameProf {
             store.removeKeys(["avatar", "avatarPhone", "cloudNick", "cloudBio", "cloudAvatarUrl"])
         }
-        clearVehicleCaches()
         reply(cb, ["ok": true, "nickName": nick, "bio": bio, "phone": phone, "aid": aid,
-                   "vin": store.vin,
                    "avatar": sameProf ? store.string("avatar") : ""])
     }
 
@@ -477,7 +458,6 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         if !sameProf {
             store.removeKeys(["avatar", "avatarPhone", "cloudNick", "cloudBio", "cloudAvatarUrl"])
         }
-        clearVehicleCaches()
         let res: [String: Any] = [
             "ok": true, "nickName": nick, "bio": bio, "phone": phone, "aid": aid,
             "hqAid": kcId, "vin": store.vin, "pin": store.pin,

@@ -95,51 +95,7 @@ final class HQStore {
     var token: String { secret("token") }
     func setToken(_ v: String) { setSecret("token", v) }
     var aid: String { raw("aid") }
-    // MARK: - 多账号 VIN 隔离（按 aid / phone 分别保存，互不共用）
-
-    private var vinAccountKey: String {
-        let a = raw("aid")
-        if !a.isEmpty { return "aid:" + a }
-        let ph = raw("phone")
-        if !ph.isEmpty { return "phone:" + ph }
-        return "default"
-    }
-    private func vinMap() -> [String: String] {
-        guard let data = d.data(forKey: "vinByAccount"),
-              let m = try? JSONDecoder().decode([String: String].self, from: data) else { return [:] }
-        return m
-    }
-    private func saveVinMap(_ m: [String: String]) {
-        if let data = try? JSONEncoder().encode(m) { d.set(data, forKey: "vinByAccount") }
-    }
-    static func isValidVin(_ v: String) -> Bool {
-        let up = v.uppercased()
-        guard up.count == 17 else { return false }
-        let allowed = CharacterSet(charactersIn: "ABCDEFGHJKLMNPRSTUVWXYZ0123456789")
-        return up.unicodeScalars.allSatisfy { allowed.contains($0) }
-    }
-    var vin: String {
-        let key = vinAccountKey
-        var m = vinMap()
-        if let v = m[key], !v.isEmpty { return v }
-        // 旧版本单账号 VIN：迁移到当前账号名下，其它账号不会复用
-        let legacy = raw("vin").trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        if !legacy.isEmpty {
-            m[key] = legacy
-            saveVinMap(m)
-            d.removeObject(forKey: "vin")
-            return legacy
-        }
-        return HQConfig.defaultVin
-    }
-    func setVin(_ v: String) {
-        let clean = v.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        var m = vinMap()
-        let key = vinAccountKey
-        if clean.isEmpty { m.removeValue(forKey: key) } else { m[key] = clean }
-        saveVinMap(m)
-        d.removeObject(forKey: "vin")
-    }
+    var vin: String { let v = raw("vin"); return v.isEmpty ? HQConfig.defaultVin : v }
     var kcId: String { raw("kcId") }
     var phone: String { raw("phone") }
 
