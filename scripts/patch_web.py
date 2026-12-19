@@ -47,7 +47,7 @@ patch("app.js", [
     ("      var b64 = N.makeQr ? N.makeQr(code) : '';",
      "      var b64 = await call('makeQr', code) || '';"),
     ("      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n      }",
-     "      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n        if (!S.vin) { S.vin = vi.vin; setTimeout(function () { refreshAll(false, true); }, 80); }\n      }"),
+     "      if (vi.vin) {\n        var arv2 = $('ar-vin'); if (arv2) arv2.textContent = vi.vin;\n        if (!S.vin) { S.vin = vi.vin; setTimeout(function () { refreshAll(false, true); }, 80); }\n      }", "var realVin = String(vi.vin)"),
     ("  function applySyncCode() {\n    var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();\n    if (!v) { toast('请先粘贴同步码'); return; }\n    var r = null;\n    try { r = JSON.parse(N.importSession(v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }",
      "  async function applySyncCode() {\n    var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();\n    if (!v) { toast('请先粘贴同步码'); return; }\n    var r = null;\n    try { r = JSON.parse(await call('importSession', v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }", "async function applySyncCode()"),
 ])
@@ -123,7 +123,7 @@ patch("app.js", [
 # ---- iOS 补丁（v0.0.0.25）：油量顺序/容错、本地通知、驾驶数据卡片样式 ----
 patch("app.js", [
     ("    applySnapshot(rs[0]);\n    applyLocation(rs[1]);\n    applyVehicle(rs[2]);",
-     "    applyVehicle(rs[2]);\n    applySnapshot(rs[0]);\n    applyLocation(rs[1]);"),
+     "    applyVehicle(rs[2]);\n    applySnapshot(rs[0]);\n    applyLocation(rs[1]);", "var vinChanged = applyVehicle(rv);"),
     ('  function applySnapshot(r) {',
      "  function hqNotifyOnce(key, title, body, gapMs) {\n    if (!N || !N.notify) return;\n    try {\n      var last = Number(localStorage.getItem('hqlink_notify_' + key) || 0);\n      if (Date.now() - last < gapMs) return;\n      localStorage.setItem('hqlink_notify_' + key, String(Date.now()));\n    } catch (e) {}\n    try { call('notify', title, body, key); } catch (e2) {}\n  }\n  function applySnapshot(r) {", "  function hqNotifyOnce("),
     ("    $('s-tire').textContent = avg == null ? '—' : avg.toFixed(1);\n\n    var ot = body.result && body.result.onlineTime;",
@@ -204,6 +204,10 @@ apply_ui_speed(web)
 # ---- iOS 补丁（v0.0.0.54）：快捷空调修复 / 快照轻刷新 / 冷启动缓存 / 安全码修改重置 ----
 from ui_polish_patch import apply_ui_polish
 apply_ui_polish(web, resources)
+
+# ---- iOS 补丁（v0.0.0.55）：停车拍照（本机存储）+ 多账号 VIN 自动解析隔离 ----
+from ui_parking_patch import apply_ui_parking
+apply_ui_parking(web, resources)
 
 # ---- iOS 补丁（v0.0.0.51）：移除 2.5D / 3D 车模资源与入口，压缩安装包 ----
 from strip_3d_patch import apply_strip_3d

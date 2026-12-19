@@ -47,9 +47,9 @@
 		</dict>
 	</dict>
 	<key>NSCameraUsageDescription</key>
-	<string>用于扫描同步登录二维码</string>
+	<string>用于扫描同步登录二维码、拍摄停车照片</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>用于选择头像或识别相册中的二维码图片</string>
+	<string>用于选择头像、识别相册中的二维码图片或上传停车照片</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

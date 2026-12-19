@@ -162,6 +162,30 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         case "setPin":
             store.setPin(s(a, 0))
 
+        case "setVin":
+            store.setVin(s(a, 0))
+
+        case "parkPhotoList":
+            let cb = s(a, 0)
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let r = HQParkingStore.shared.listPayload()
+                DispatchQueue.main.async { self?.reply(cb, r) }
+            }
+
+        case "parkPhotoUpload":
+            let name = s(a, 0), dataUrl = s(a, 1), cb = s(a, 2)
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let r = HQParkingStore.shared.upload(name: name, dataUrl: dataUrl)
+                DispatchQueue.main.async { self?.reply(cb, r) }
+            }
+
+        case "parkPhotoDelete":
+            let id = s(a, 0), cb = s(a, 1)
+            DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+                let r = HQParkingStore.shared.delete(id: id)
+                DispatchQueue.main.async { self?.reply(cb, r) }
+            }
+
         case "sendPinCode":
             let cb = s(a, 0)
             api.sendPinCode { [weak self] r in self?.reply(cb, r.dict()) }
@@ -346,6 +370,12 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         }
     }
 
+    /// 切换账号后清掉上一账号/车型的派生缓存（VIN 按账号隔离保存在 HQStore，不受影响）
+    private func clearVehicleCaches() {
+        store.removeKeys(["capTypes", "vehDiag", "vehDiag2", "vehInfoKeys",
+                          "officialCarImgUrl", "officialCarImgData", "officialCarGlbUrl", "officialCarGlbLocal"])
+    }
+
     private func handleLogin(phone: String, r: HQResult, cb: String) {
         if !r.ok {
             reply(cb, r.dict())
@@ -380,7 +410,9 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         if !sameProf {
             store.removeKeys(["avatar", "avatarPhone", "cloudNick", "cloudBio", "cloudAvatarUrl"])
         }
+        clearVehicleCaches()
         reply(cb, ["ok": true, "nickName": nick, "bio": bio, "phone": phone, "aid": aid,
+                   "vin": store.vin,
                    "avatar": sameProf ? store.string("avatar") : ""])
     }
 
@@ -458,6 +490,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         if !sameProf {
             store.removeKeys(["avatar", "avatarPhone", "cloudNick", "cloudBio", "cloudAvatarUrl"])
         }
+        clearVehicleCaches()
         let res: [String: Any] = [
             "ok": true, "nickName": nick, "bio": bio, "phone": phone, "aid": aid,
             "hqAid": kcId, "vin": store.vin, "pin": store.pin,

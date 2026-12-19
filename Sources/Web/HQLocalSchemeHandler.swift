@@ -21,6 +21,19 @@ final class HQLocalSchemeHandler: NSObject, WKURLSchemeHandler {
         var path = url.path
         if path.isEmpty || path == "/" { path = "/index.html" }
         let rel = String(path.drop(while: { $0 == "/" }))
+        if rel.hasPrefix("_parking/") {
+            let name = String(rel.dropFirst("_parking/".count))
+            if let data = HQParkingStore.shared.readFile(name) {
+                let mime = HQLocalSchemeHandler.mimeType((name as NSString).pathExtension.lowercased())
+                let response = URLResponse(url: url, mimeType: mime, expectedContentLength: data.count, textEncodingName: nil)
+                urlSchemeTask.didReceive(response)
+                urlSchemeTask.didReceive(data)
+                urlSchemeTask.didFinish()
+                return
+            }
+            urlSchemeTask.didFailWithError(NSError(domain: "hqapp", code: 404, userInfo: nil))
+            return
+        }
         let fileURL = webRoot.appendingPathComponent(rel).standardizedFileURL
         guard fileURL.path.hasPrefix(webRoot.path + "/") else {
             urlSchemeTask.didFailWithError(NSError(domain: "hqapp", code: 403, userInfo: nil))
