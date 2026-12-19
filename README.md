@@ -77,7 +77,9 @@ HQLINK-iOS/
 ├─ scripts/
 │  ├─ extract-from-apk.sh         # 从上游 APK 提取证书
 │  ├─ fetch-web.sh                # 重新同步上游前端资源并自动 patch
-│  └─ patch-web.sh                # 同步 iOS 样式并应用前端补丁
+│  ├─ patch-web.sh                # 同步 iOS 样式并应用前端补丁
+│  ├─ strip_3d_patch.py           # 移除 2.5D/3D 车模资源（已并入 patch-web）
+│  └─ optimize_assets.py          # 压缩图片资源（WebP / JPEG / 图标量化）
 └─ .github/workflows/ios.yml      # macOS runner：编译 + 归档 + 未签名 IPA
 ```
 

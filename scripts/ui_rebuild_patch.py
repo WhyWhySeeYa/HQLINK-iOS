@@ -93,7 +93,7 @@ def apply_ui_rebuild(web, resources):
           <div class="model" id="c-model">—</div>
         </div>
         <div class="stage" id="car-stage">
-          <img id="car-static" class="car-static" src="img/car_h5.png" alt="红旗车辆展示图">
+          <img id="car-static" class="car-static" src="img/car_h5.webp" alt="红旗车辆展示图">
           <canvas id="car3d" class="car-canvas hidden" aria-label="3D车模"></canvas>
           <div class="paint-dots stage-paint" id="paint-bar"></div>
           <div class="stage-foot"><span id="s-upd">等待同步…</span></div>
