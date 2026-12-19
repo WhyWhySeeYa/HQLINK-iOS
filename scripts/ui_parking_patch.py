@@ -78,7 +78,7 @@ PARK_JS = r'''  /* ---------------- 停车拍照：车辆拍摄并上传到云�
       if ($('pk-grid')) paintParkSheet();
     }
   }
-  async function loadParking(silent, force) {
+  async function loadParking(silent, force, detectNew) {
     if (S.parkLoading && !force) return S.parkPhotos || [];
     S.parkLoading = true;
     var r = await call('parking');
@@ -94,12 +94,93 @@ PARK_JS = r'''  /* ---------------- 停车拍照：车辆拍摄并上传到云�
       S.park = d;
       S.parkPhotos = normalizeParkPhotos(d);
       S.parkLoaded = true;
+      var prevSeen = readSeenPark();
+      var newOnes = [];
+      if (detectNew && prevSeen.length) newOnes = S.parkPhotos.filter(function (p) { return p && p.url && prevSeen.indexOf(p.url) < 0; });
+      writeSeenPark(S.parkPhotos);
       updateParkCount();
       renderParkFloat();
       if ($('pk-grid')) { paintParkSheet(); prefetchParkImages(); }
+      if (detectNew && newOnes.length) {
+        toast('发现 ' + newOnes.length + ' 张新的停车照片');
+        try { call('notify', '新的停车照片', '车辆上传了 ' + newOnes.length + ' 张新的停车照片', 'park_new'); } catch (e) {}
+      }
       return S.parkPhotos;
     } catch (e) { if (!silent) toast('停车照片数据解析失败'); return S.parkPhotos || []; }
   }
+  function readSeenPark() {
+    try { var a = JSON.parse(localStorage.getItem('hqlink_park_seen') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function writeSeenPark(list) {
+    try { localStorage.setItem('hqlink_park_seen', JSON.stringify((list || []).map(function (p) { return p && p.url; }).filter(Boolean))); } catch (e) {}
+  }
+  async function fetchParkingRaw(opId) {
+    var r = await call('parking', opId || '');
+    if (r && r.expired) { handleExpired(); return null; }
+    if (!r || !r.ok) return null;
+    try {
+      var o = JSON.parse(r.body) || {};
+      return o.data || (o.result && o.result.data) || o.result || {};
+    } catch (e) { return null; }
+  }
+  var lockPhotoSeq = 0;
+  var lockPhotoTimer = null;
+  function onLockPhotos(fresh) {
+    var n = fresh.length;
+    try { call('notify', '锁车照片已上传', '车辆已上锁，已自动拍摄并保存 ' + n + ' 张锁车照片', 'lock_photo'); } catch (e) {}
+    toast('锁车照片已上传，共 ' + n + ' 张');
+    var p = fresh[0];
+    if (!p) return;
+    var active = document.querySelector('.page.active');
+    var onCar = active && active.id === 'p-car';
+    if (document.hidden || !S.loggedIn || !onCar) return;
+    if (p.dataUrl) { openParkPhotoByUrl(p.url); return; }
+    fetchParkImage(p).then(function () {
+      if (S.parkLightbox >= 0) return;
+      if (!document.hidden) openParkPhotoByUrl(p.url);
+    });
+  }
+  function openParkPhotoByUrl(url) {
+    var list = S.parkPhotos || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i] && list[i].url === url) { openParkLightbox(i); return; }
+    }
+    if (list.length) openParkLightbox(0);
+  }
+  /* 锁车后等待车辆自动拍摄并上传锁车照片：按 operationId（如有）与最新列表轮询，发现新照片即推送到 App */
+  async function scheduleLockPhotoCheck(opId) {
+    var seq = ++lockPhotoSeq;
+    var delays = [2500, 5000, 8000, 12000, 18000];
+    for (var i = 0; i < delays.length; i++) {
+      await hqSleep(delays[i]);
+      if (seq !== lockPhotoSeq || !S.loggedIn) return;
+      var d = null;
+      if (opId) d = await fetchParkingRaw(opId);
+      if (!d) d = await fetchParkingRaw('');
+      if (seq !== lockPhotoSeq) return;
+      var list = normalizeParkPhotos(d);
+      var seen = readSeenPark();
+      var fresh = list.filter(function (p) { return p && p.url && seen.indexOf(p.url) < 0; });
+      if (fresh.length) {
+        await loadParking(true, true, false);
+        if (seq !== lockPhotoSeq) return;
+        var urls = {};
+        for (var j = 0; j < fresh.length; j++) urls[fresh[j].url] = 1;
+        var targets = (S.parkPhotos || []).filter(function (p) { return p && urls[p.url]; });
+        if (!targets.length) {
+          S.parkPhotos = fresh.concat(S.parkPhotos || []);
+          writeSeenPark(S.parkPhotos);
+          updateParkCount();
+          renderParkFloat();
+          if ($('pk-grid')) paintParkSheet();
+          targets = fresh;
+        }
+        onLockPhotos(targets);
+        return;
+      }
+    }
+  }
+
   function openMyParkSheet() {
     var h = '<div class="pk-head"><div><h3>停车拍照</h3>' +
       '<p class="pk-sub">车辆停车后自动拍摄并上传到红旗云端，共 <b id="pk-count">' + ((S.parkPhotos || []).length) + '</b> 张</p></div>' +
@@ -313,7 +394,7 @@ def apply_ui_parking(web, resources):
         "parkPhotos: []", "state fields")
 
     # ---- 移除旧版云端停车照片加载函数（由新版 loadParking 取代） ----
-    if "function loadParking(silent, force)" not in js:
+    if "function loadParking(silent, force" not in js:
         old_load = """  async function loadParking() {
     var r = await call('parking');
     if (r && r.expired) return handleExpired();
@@ -346,6 +427,7 @@ def apply_ui_parking(web, resources):
         "              list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };\n    clearCache();\n  }\n",
         "              list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };\n"
         "    S.parkPhotos = []; S.parkLoaded = false; S.parkLoading = false; S.parkLightbox = -1;\n"
+        "    lockPhotoSeq = (lockPhotoSeq || 0) + 1;\n"
         "    try { window.HQ_CAP_TYPES = null; } catch (e) {}\n"
         "    try { OFF_CAR = { asked: false, img: '', keys: '', diag: '', diag2: '', applied: '' }; } catch (e) {}\n"
         "    try { if ($('park-float')) $('park-float').classList.add('hidden'); var _plb = $('park-lightbox'); if (_plb) _plb.classList.add('hidden'); } catch (e) {}\n"
@@ -482,6 +564,24 @@ def apply_ui_parking(web, resources):
         "    $('sheet-mask').addEventListener('click', function (e) {\n",
         bind_block + "    $('sheet-mask').addEventListener('click', function (e) {\n",
         "if ($('car-park')) $('car-park').addEventListener('click', openMyParkSheet);", "parking event bindings")
+
+    # ---- 锁车时自动拉取车辆拍摄的锁车照片并推送到 App ----
+    js = _rep(js,
+        "      if (type === 'LOCK') {\n        if (op === 'LOCK') { S.locked = true; S.mirrorFolded = true; setOpt('door', false); setOpt('win', false); }\n        else { S.locked = false; S.mirrorFolded = false; }\n        setOpt('locked', S.locked);\n      }\n",
+        "      if (type === 'LOCK') {\n        if (op === 'LOCK') { S.locked = true; S.mirrorFolded = true; setOpt('door', false); setOpt('win', false); }\n        else { S.locked = false; S.mirrorFolded = false; }\n        setOpt('locked', S.locked);\n        if (op === 'LOCK') { try { scheduleLockPhotoCheck(res.opId || ''); } catch (e) {} }\n      }\n",
+        "scheduleLockPhotoCheck(res.opId", "runControl lock photo watch")
+    js = _rep(js,
+        "    var map = (body.result && body.result.mapData) || {};\n    S.snap = map;\n",
+        "    var map = (body.result && body.result.mapData) || {};\n    var _hadSnap = !!S.snap;\n    var _wasLocked = !!S.locked;\n    S.snap = map;\n",
+        "var _hadSnap = !!S.snap;", "applySnapshot lock pre-state")
+    js = _rep(js,
+        "    var lockSig = sigAny(map, ['V143', 'V173', 'V172', 'V174']);\n    if (lockSig != null) {\n      var snapLocked = !lockSig && !doorOpen;\n      S.locked = !!optOr('locked', snapLocked);\n    }\n",
+        "    var lockSig = sigAny(map, ['V143', 'V173', 'V172', 'V174']);\n    if (lockSig != null) {\n      var snapLocked = !lockSig && !doorOpen;\n      S.locked = !!optOr('locked', snapLocked);\n    }\n    if (!fromCache && _hadSnap && !_wasLocked && S.locked) {\n      var _lo = S.opt && S.opt.locked;\n      var _lp = _lo && (Date.now() - _lo.t < 25000);\n      if (!_lp) { try { scheduleLockPhotoCheck(''); } catch (e) {} }\n    }\n",
+        "if (!fromCache && _hadSnap && !_wasLocked && S.locked)", "applySnapshot auto-lock photo watch")
+    js = _rep(js,
+        "      setTimeout(function () { refreshCloudProfile(true); }, 200);\n      setTimeout(function () { refreshAll(false, true); }, 500);\n",
+        "      setTimeout(function () { refreshCloudProfile(true); }, 200);\n      setTimeout(function () { refreshAll(false, true); }, 500);\n      setTimeout(function () { loadParking(true, true, true); }, 900);\n",
+        "loadParking(true, true, true);", "onResume refresh parking")
 
     with open(app, "w", encoding="utf-8") as f:
         f.write(js)

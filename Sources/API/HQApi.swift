@@ -420,8 +420,9 @@ final class HQApi {
         }, completion)
     }
 
-    func parkingPhoto(completion: @escaping (HQResult) -> Void) {
-        runRetry({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": "", "vin": vin]) }, completion)
+    func parkingPhoto(_ opId: String = "", completion: @escaping (HQResult) -> Void) {
+        let oid = opId.trimmingCharacters(in: .whitespacesAndNewlines)
+        runRetry({ let vin = self.ensureVin(); return self.postJSON(HQConfig.host + "/parkingphoto/queryParkingPhoto", ["opId": oid, "vin": vin]) }, completion)
     }
 
     func control(_ op: String, _ opType: String, _ extJson: String, completion: @escaping (HQResult) -> Void) {

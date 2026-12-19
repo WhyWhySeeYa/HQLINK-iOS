@@ -156,8 +156,11 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             api.driveList(Int(s(a, 0)) ?? 1, Int(s(a, 1)) ?? 10) { [weak self] r in self?.reply(cb, r.dict()) }
 
         case "parking":
-            let cb = s(a, 0)
-            api.parkingPhoto { [weak self] r in self?.reply(cb, r.dict()) }
+            // 兼容 call('parking') 与 call('parking', opId)：带 operationId 时查询该次操作对应的锁车照片
+            let hasOp = a.count >= 2
+            let opId = hasOp ? s(a, 0) : ""
+            let cb = hasOp ? s(a, 1) : s(a, 0)
+            api.parkingPhoto(opId) { [weak self] r in self?.reply(cb, r.dict()) }
 
         case "setPin":
             store.setPin(s(a, 0))
