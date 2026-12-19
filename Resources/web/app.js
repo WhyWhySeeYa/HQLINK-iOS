@@ -44,7 +44,7 @@
       S.opt = {};
       toast(label + '：' + (payload.msg || '指令已下发，车辆长时间无响应'));
     }
-    refreshAll(false, true);
+    refreshSnapshot();
   };
   function callControl(op, type, ext, label) {
     return new Promise(function (resolve) {
@@ -707,6 +707,7 @@
     S.driverVent = false; S.passengerVent = false; S.mirrorHeat = false; S.mirrorHeatUntil = 0; S.sunshadeOpen = false; S.ctrlRecent = {};
     S.drv = { open: false, loaded: false, period: 'all', hist: null, week: null, month: null, year: null,
               list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };
+    clearCache();
   }
 
   /* ---------------- 登录过期 ---------------- */
@@ -747,6 +748,7 @@
     var pn = $('prof-name-show'); if (pn) pn.textContent = name;
     var pbs = $('prof-bio-show'); if (pbs) pbs.textContent = S.bio || '还没有填写简介';
     var ppt = $('prof-phone-t'); if (ppt) ppt.textContent = S.phone ? maskPhone(S.phone) : '未绑定';
+    updatePinState();
     var cur = document.querySelector('.page.active');
     if (cur && cur.id === 'p-car') $('h-name').textContent = name;
   }
@@ -2590,6 +2592,7 @@
     buildCtrl();
     updateCtrlState();
     switchTab('car');
+    applyCachedData();
     refreshAll();
     setTimeout(function () { refreshCloudProfile(true); }, 300);
   }
@@ -2633,6 +2636,41 @@
     applySnapshot(rs[0]);
     applyLocation(rs[1]);
     if (manual) toast('已刷新');
+  }
+
+  /* 轻量刷新：控车完成后仅拉车况快照（定位/车型由 20 秒周期同步） */
+  async function refreshSnapshot() {
+    if (S.loading) return;
+    S.loading = true;
+    var r = await call('snapshot');
+    S.loading = false;
+    if (r && r.expired) return handleExpired();
+    applySnapshot(r);
+  }
+
+  /* ---------------- 冷启动缓存：先显示上次车况 / 定位 ---------------- */
+  var CACHE_SNAP_KEY = 'hqlink_cache_snap_v1';
+  var CACHE_LOC_KEY = 'hqlink_cache_loc_v1';
+  function saveCache(key, r) {
+    if (!r || !r.ok || !r.body) return;
+    try { localStorage.setItem(key, JSON.stringify({ t: Date.now(), body: r.body })); } catch (e) {}
+  }
+  function readCache(key) {
+    try {
+      var c = JSON.parse(localStorage.getItem(key) || 'null');
+      if (c && c.body && c.t) return c;
+    } catch (e) {}
+    return null;
+  }
+  function clearCache() {
+    try { localStorage.removeItem(CACHE_SNAP_KEY); localStorage.removeItem(CACHE_LOC_KEY); } catch (e) {}
+  }
+  function applyCachedData() {
+    var cs = readCache(CACHE_SNAP_KEY);
+    if (!cs) return;
+    applySnapshot({ ok: true, body: cs.body }, true, cs.t);
+    var cl = readCache(CACHE_LOC_KEY);
+    if (cl) applyLocation({ ok: true, body: cl.body }, true);
   }
 
   function mapVal(map, k) {
@@ -2742,7 +2780,7 @@
       hqNotifyOnce('lowfuel', '油量偏低', '当前油量 ' + fuel.litres + 'L（约 ' + pct + '%），请及时加油', 6 * 3600 * 1000);
     }
   }
-  function applySnapshot(r) {
+  function applySnapshot(r, fromCache, cacheTs) {
     if (!r || !r.ok) {
       $('s-upd').textContent = '同步失败：' + ((r && r.msg) || '请稍后重试');
       var chip0 = $('c-chip');
@@ -2752,6 +2790,7 @@
     }
     var body;
     try { body = JSON.parse(r.body); } catch (e) { $('s-upd').textContent = '数据解析失败'; return; }
+    if (!fromCache) saveCache(CACHE_SNAP_KEY, r);
     var map = (body.result && body.result.mapData) || {};
     S.snap = map;
     S.snapKeys = Object.keys(map);
@@ -2774,14 +2813,15 @@
     $('s-tire').textContent = avg == null ? '—' : avg.toFixed(1);
 
     // 本地通知：胎压异常
-    if (tires.length === 4) {
+    if (!fromCache && tires.length === 4) {
       var _tn = ['左前', '右前', '左后', '右后'], _bad = '';
       for (var _ti = 0; _ti < 4; _ti++) if (tires[_ti] != null && (tires[_ti] < 1.8 || tires[_ti] > 3.1)) _bad += (_bad ? ' · ' : '') + _tn[_ti] + ' ' + tires[_ti].toFixed(1) + ' bar';
       if (_bad) hqNotifyOnce('tpms', '胎压异常', _bad, 6 * 3600 * 1000);
     }
 
     var ot = body.result && body.result.onlineTime;
-    $('s-upd').textContent = ot ? ('车辆数据更新于 ' + fmtTime(ot)) : '刚刚同步';
+    if (fromCache) $('s-upd').textContent = '离线缓存 · 上次同步 ' + fmtTime(cacheTs || Date.now());
+    else $('s-upd').textContent = ot ? ('车辆数据更新于 ' + fmtTime(ot)) : '刚刚同步';
 
     var net = mapVal(map, 'V537');
     var chip = $('c-chip');
@@ -2811,7 +2851,7 @@
     if (winOpen) _openParts.push('车窗');
     if (sunOpen) _openParts.push('天窗');
     if (trunkOpen) _openParts.push('后备箱');
-    if (_openParts.length) hqNotifyOnce('parts_open', '车辆未关好', '检测到' + _openParts.join('、') + '处于开启状态', 60 * 60 * 1000);
+    if (!fromCache && _openParts.length) hqNotifyOnce('parts_open', '车辆未关好', '检测到' + _openParts.join('、') + '处于开启状态', 60 * 60 * 1000);
 
     // 车锁（V143/V173/V172/V174：0 为锁止，非 0 为解锁；任一车门开启也视为未锁）
     var lockSig = sigAny(map, ['V143', 'V173', 'V172', 'V174']);
@@ -2904,7 +2944,7 @@
       b.classList.toggle('run', mode === 'run');
     }
   }
-  function applyLocation(r) {
+  function applyLocation(r, fromCache) {
     var lt = $('loc-title');
     if (!r || !r.ok) {
       if (lt) lt.textContent = '位置获取失败';
@@ -2912,6 +2952,7 @@
     }
     var b;
     try { b = JSON.parse(r.body); } catch (e) { return; }
+    if (!fromCache) saveCache(CACHE_LOC_KEY, r);
     var l = b.location || {};
     S.loc = l;
     S.locAddr = ''; S.locFull = ''; S.locTitle = '';
@@ -3110,7 +3151,7 @@
     ctrlBusy = true;
     btn.classList.add('busy');
     toast(label + ' · 指令已下发…');
-    var res = await callControl(op, type, '{}', label);
+    var res = await sendControlCmd(op, type, label);
     btn.classList.remove('busy');
     ctrlBusy = false;
     if (res && res.expired) return handleExpired();
@@ -3162,7 +3203,7 @@
       updateCtrlState();
       if (res.state === 'SUCCEED') toast('✓ ' + label + ' 执行成功');
       else toast('✓ ' + label + '：' + (res.msg || '指令已下发'));
-      setTimeout(function () { refreshAll(false, true); }, 1200);
+      setTimeout(refreshSnapshot, 600);
     } else {
       var _em = String((res && res.msg) || '');
       if (/不支持|未开通|无此功能|没有该功能|功能暂未|无效的(op|操作|类型|指令)|未配备|该车型/i.test(_em)) {
@@ -3591,9 +3632,62 @@
     } catch (e) {}
   }
 
+  /* ---------------- 服务安全码（官方短信验证码 + resetPinCode） ---------------- */
+  var pinFlow = { timer: null, left: 0, busy: false };
+  function stopPinFlowTimer() { if (pinFlow.timer) { clearInterval(pinFlow.timer); pinFlow.timer = null; } }
+  function resetPinFlow() { stopPinFlowTimer(); pinFlow.left = 0; pinFlow.busy = false; }
+  function tickPinCodeBtn() {
+    var btn = $('pin-code-btn');
+    if (!btn) return;
+    if (pinFlow.busy) { btn.disabled = true; btn.textContent = '发送中…'; return; }
+    if (pinFlow.left > 0) { btn.disabled = true; btn.textContent = pinFlow.left + 's 后重发'; return; }
+    btn.disabled = false;
+    btn.textContent = '获取验证码';
+  }
+  function startPinCountdown(sec) {
+    pinFlow.left = sec;
+    stopPinFlowTimer();
+    tickPinCodeBtn();
+    pinFlow.timer = setInterval(function () {
+      pinFlow.left--;
+      tickPinCodeBtn();
+      if (pinFlow.left <= 0) { stopPinFlowTimer(); tickPinCodeBtn(); }
+    }, 1000);
+  }
+  async function sendPinCodeBySms() {
+    if (pinFlow.busy) return;
+    if (!S.phone || !/^1[3-9]\d{9}$/.test(S.phone)) { toast('当前账号缺少绑定手机号，请重新登录后再试'); return; }
+    pinFlow.busy = true;
+    tickPinCodeBtn();
+    var r = await call('sendPinCode');
+    pinFlow.busy = false;
+    if (r && r.ok) {
+      startPinCountdown(60);
+      toast('验证码已发送至 ' + maskPhone(S.phone));
+      var ci = $('pw-code') || $('pin-reset-code');
+      if (ci) setTimeout(function () { try { ci.focus(); } catch (e) {} }, 120);
+    } else {
+      tickPinCodeBtn();
+      if (r && r.expired) { handleExpired(); return; }
+      toast((r && r.msg) || '验证码发送失败，请稍后重试');
+    }
+  }
+  function updatePinState() {
+    var a = $('me-pin-state'); if (a) a.textContent = S.pin ? '已保存' : '未设置';
+    var b = $('prof-pin-state'); if (b) b.textContent = S.pin ? '已保存' : '未设置';
+  }
+  function finishOfficialPinChange(newPin, okMsg) {
+    S.pin = newPin;
+    try { N.setPin(newPin); } catch (e) {}
+    updatePinState();
+    closeSheet();
+    toast(okMsg);
+  }
+
   /* ---------------- 弹层 ---------------- */
   var sheetHideTimer = null;
   function openSheet(html) {
+    resetPinFlow();
     clearTimeout(sheetHideTimer);
     $('sheet-body').innerHTML = html;
     var m = $('sheet-mask');
@@ -3602,6 +3696,8 @@
     S.sheetOpen = true;
   }
   function closeSheet() {
+    stopPinFlowTimer();
+    pinFlow.left = 0;
     var m = $('sheet-mask');
     m.classList.remove('show');
     S.sheetOpen = false;
@@ -3689,7 +3785,7 @@
     if (type === 'RAPID_HEATING' || type === 'RAPID_COOLING') {
       return await callAirControl('OPEN', type, { '20': '1', '22': ['1', 'T14'], '23': ['1', '3'], '29': ['1', '15'] });
     }
-    return await call('control', op, type, '{}');
+    return await callControl(op, type, '{}', label);
   }
   function oneKeyFeat(kind) {
     var info = S.capInfo;
@@ -3773,7 +3869,7 @@
       }
     } finally {
       oneKeyBusy = false; updateCtrlState();
-      setTimeout(function () { refreshAll(false, true); }, 1200);
+      setTimeout(refreshSnapshot, 600);
     }
   }
   async function oneKeyAcOn() {
@@ -3788,7 +3884,7 @@
       else toast('开启空调失败：' + ((r && r.msg) || '请稍后重试'));
     } finally {
       oneKeyBusy = false; updateCtrlState();
-      setTimeout(function () { refreshAll(false, true); }, 1200);
+      setTimeout(refreshSnapshot, 600);
     }
   }
   async function oneKeyStop(acOnly) {
@@ -3811,7 +3907,7 @@
       toast(ok ? (acOnly ? '✓ 空调已关闭' : (hadEngine ? '✓ 空调与车辆已关闭' : '✓ 空调已关闭')) : '部分指令未成功，请稍后重试');
     } finally {
       oneKeyBusy = false; updateCtrlState();
-      setTimeout(function () { refreshAll(false, true); }, 1200);
+      setTimeout(refreshSnapshot, 600);
     }
   }
   async function oneKeyEngineOff() {
@@ -3824,7 +3920,7 @@
       else toast('熄火失败：' + ((r && r.msg) || '请稍后重试'));
     } finally {
       oneKeyBusy = false; updateCtrlState();
-      setTimeout(function () { refreshAll(false, true); }, 1200);
+      setTimeout(refreshSnapshot, 600);
     }
   }
   function oneKeyTapMain() {
@@ -3891,37 +3987,90 @@
   }
 
   function openPinSheet() {
-    openSheet('<h3>修改服务安全密码</h3><p>控车时需要验证的 6 位服务安全密码，与您在官方「红旗智联」中设置的一致。</p>' +
+    openSheet('<h3>填写服务安全密码</h3><p>控车时需要验证的 6 位服务安全密码，请填写您本人在官方「红旗智联」中设置的那一个。</p>' +
       '<div class="field"><input id="sheet-pin" type="tel" inputmode="numeric" maxlength="6" placeholder="6 位服务安全密码"></div>' +
-      '<button class="btn primary" id="sheet-pin-save">保存</button>');
+      '<button class="btn primary" id="sheet-pin-save">保存</button>' +
+      '<button class="btn ghost" id="sheet-pin-reset">忘记安全码？通过短信重置</button>');
     $('sheet-pin').value = S.pin || '';
     $('sheet-pin-save').addEventListener('click', function () {
       var v = $('sheet-pin').value.replace(/\D/g, '').trim();
       if (v.length !== 6) { toast('请输入 6 位服务安全密码'); return; }
       S.pin = v;
       try { N.setPin(v); } catch (e) {}
+      updatePinState();
       closeSheet();
-      toast('服务安全密码已更新');
+      toast('服务安全密码已保存');
+    });
+    $('sheet-pin-reset').addEventListener('click', function () {
+      closeSheet();
+      setTimeout(openPinResetSheet, 240);
     });
   }
 
   function openPwSheet() {
-    openSheet('<h3>修改密码</h3><p>修改控车服务安全密码（6 位数字），每次远程控制时校验。</p>' +
-      '<div class="field"><input id="pw-old" type="tel" inputmode="numeric" maxlength="6" placeholder="当前密码（未设置可留空）"></div>' +
-      '<div class="field"><input id="pw-new" type="tel" inputmode="numeric" maxlength="6" placeholder="新密码（6 位数字）"></div>' +
-      '<div class="field"><input id="pw-new2" type="tel" inputmode="numeric" maxlength="6" placeholder="再次输入新密码"></div>' +
-      '<button class="btn primary" id="pw-save">确认修改</button>');
-    $('pw-save').addEventListener('click', function () {
+    openSheet('<h3>修改安全码</h3><p>将同步修改官方「红旗智联」的 6 位控车服务安全密码。短信验证码会发送至绑定手机号 ' + esc(S.phone ? maskPhone(S.phone) : '（未绑定）') + '。</p>' +
+      '<div class="field"><input id="pw-old" type="tel" inputmode="numeric" maxlength="6" placeholder="当前安全码（本机未保存可留空）"></div>' +
+      '<div class="field"><input id="pw-new" type="tel" inputmode="numeric" maxlength="6" placeholder="新安全码（6 位数字）"></div>' +
+      '<div class="field"><input id="pw-new2" type="tel" inputmode="numeric" maxlength="6" placeholder="再次输入新安全码"></div>' +
+      '<div class="field"><input id="pw-code" type="tel" inputmode="numeric" maxlength="6" placeholder="短信验证码"><button type="button" class="field-code" id="pin-code-btn">获取验证码</button></div>' +
+      '<button class="btn primary" id="pw-save">同步修改官方安全码</button>' +
+      '<button class="btn ghost" id="pw-reset-link">忘记当前安全码？通过短信重置</button>');
+    $('pin-code-btn').addEventListener('click', sendPinCodeBySms);
+    $('pw-reset-link').addEventListener('click', function () {
+      closeSheet();
+      setTimeout(openPinResetSheet, 240);
+    });
+    var saveBtn = $('pw-save');
+    saveBtn.addEventListener('click', function () {
+      if (saveBtn.disabled) return;
       var oldv = $('pw-old').value.replace(/\D/g, '').trim();
       var nv = $('pw-new').value.replace(/\D/g, '').trim();
       var nv2 = $('pw-new2').value.replace(/\D/g, '').trim();
-      if (S.pin && oldv !== S.pin) { toast('当前密码不正确'); return; }
-      if (nv.length !== 6) { toast('请输入 6 位新密码'); return; }
-      if (nv !== nv2) { toast('两次输入的新密码不一致'); return; }
-      S.pin = nv;
-      try { N.setPin(nv); } catch (e) {}
-      closeSheet();
-      toast('密码已修改');
+      var code = $('pw-code').value.replace(/\D/g, '').trim();
+      if (S.pin && oldv !== S.pin) { toast('当前安全码不正确，如已忘记请点「忘记当前安全码」'); return; }
+      if (nv.length !== 6) { toast('请输入 6 位新安全码'); return; }
+      if (nv !== nv2) { toast('两次输入的新安全码不一致'); return; }
+      if (code.length < 4) { toast('请输入短信验证码'); return; }
+      saveBtn.disabled = true;
+      saveBtn.textContent = '同步官方中…';
+      call('resetOfficialPin', code, nv).then(function (r) {
+        if (r && r.ok) { finishOfficialPinChange(nv, '安全码已修改并同步官方'); return; }
+        saveBtn.disabled = false;
+        saveBtn.textContent = '同步修改官方安全码';
+        if (r && r.expired) { handleExpired(); return; }
+        toast((r && r.msg) || '修改失败，请稍后重试');
+      });
+    });
+  }
+
+  function openPinResetSheet() {
+    openSheet('<h3>重置安全码</h3><p>通过绑定手机号 ' + esc(S.phone ? maskPhone(S.phone) : '（未绑定）') + ' 接收短信验证码，直接在官方「红旗智联」重置 6 位服务安全密码；成功后本机保存的安全码会同步更新。</p>' +
+      '<div class="field"><input id="pin-reset-code" type="tel" inputmode="numeric" maxlength="6" placeholder="短信验证码"><button type="button" class="field-code" id="pin-code-btn">获取验证码</button></div>' +
+      '<div class="field"><input id="pin-reset-new" type="tel" inputmode="numeric" maxlength="6" placeholder="新的 6 位安全码"></div>' +
+      '<div class="field"><input id="pin-reset-new2" type="tel" inputmode="numeric" maxlength="6" placeholder="再次输入新安全码"></div>' +
+      '<p class="sync-tip">请确保该手机号能接收官方短信；重置后官方 App 与本机均使用新的安全码控车。</p>' +
+      '<button class="btn primary" id="pin-reset-confirm">确认重置官方安全码</button>' +
+      '<button class="btn ghost" id="pin-reset-cancel">取消</button>');
+    $('pin-code-btn').addEventListener('click', sendPinCodeBySms);
+    $('pin-reset-cancel').addEventListener('click', closeSheet);
+    var resetBtn = $('pin-reset-confirm');
+    resetBtn.addEventListener('click', function () {
+      if (resetBtn.disabled) return;
+      var code = $('pin-reset-code').value.replace(/\D/g, '').trim();
+      var nv = $('pin-reset-new').value.replace(/\D/g, '').trim();
+      var nv2 = $('pin-reset-new2').value.replace(/\D/g, '').trim();
+      if (code.length < 4) { toast('请输入短信验证码'); return; }
+      if (nv.length !== 6) { toast('请输入 6 位新安全码'); return; }
+      if (nv !== nv2) { toast('两次输入的新安全码不一致'); return; }
+      resetBtn.disabled = true;
+      resetBtn.textContent = '正在同步官方…';
+      call('resetOfficialPin', code, nv).then(function (r) {
+        if (r && r.ok) { finishOfficialPinChange(nv, '官方安全码已重置，本机已同步'); return; }
+        resetBtn.disabled = false;
+        resetBtn.textContent = '确认重置官方安全码';
+        if (r && r.expired) { handleExpired(); return; }
+        toast((r && r.msg) || '重置失败，请稍后重试');
+      });
     });
   }
 
@@ -3963,12 +4112,12 @@
     try { code = await call('exportSession') || ''; } catch (e) {}
     if (!code) { toast('当前没有可导出的登录态，请先登录'); return; }
     openSheet('<h3>多设备同步登录</h3>' +
-      '<p>红旗服务端同一账号只认最新一个登录令牌，在新设备上直接短信登录会把本机顶下线。用另一台设备扫码或粘贴下方同步码，即可与本机同时在线。</p>' +
+      '<p>同步登录态与已保存的服务安全码。红旗服务端同一账号只认最新一个登录令牌，在新设备上直接短信登录会把本机顶下线；用另一台设备扫码或粘贴下方同步码，即可与本机同时在线并直接控车。</p>' +
       '<div class="qr-wrap"><div id="sync-qr-box" class="qr-ph">正在生成二维码…</div></div>' +
       '<p class="sync-or">或复制同步码</p>' +
       '<textarea id="sync-code" class="sync-box" readonly>' + esc(code) + '</textarea>' +
       '<button class="btn primary" id="sync-copy"><svg class="ic"><use href="#i-check"/></svg>复制同步码</button>' +
-      '<p class="sync-tip">同步码等同于登录凭证，请勿发给他人；任一设备重新短信登录后需重新生成。</p>');
+      '<p class="sync-tip">同步码包含登录凭证与安全码，请勿发给他人；任一设备重新短信登录或修改安全码后需重新生成。</p>');
     try {
       var b64 = await call('makeQr', code) || '';
       if (b64) {
@@ -3988,17 +4137,20 @@
 
   function openImportSheet() {
     openSheet('<h3>导入登录态</h3>' +
-      '<p>扫描另一台已登录红旗LINK的设备上的同步二维码，或粘贴同步码（HQ1. 开头）。导入后无需短信验证即可直接使用，且不会把原设备顶下线。</p>' +
+      '<p>扫描另一台已登录红旗LINK的设备上的同步二维码，或粘贴同步码（HQ1. 开头）。导入后无需短信验证即可直接使用，并同步登录态与安全码，且不会把原设备顶下线。</p>' +
       '<button class="btn primary" id="sync-scan"><svg class="ic"><use href="#i-qr"/></svg>扫一扫二维码</button>' +
       '<button class="btn ghost" id="sync-pick"><svg class="ic"><use href="#i-camera"/></svg>从相册选择二维码图片</button>' +
       '<p class="sync-or">或粘贴同步码</p>' +
       '<textarea id="sync-in" class="sync-box" placeholder="在此粘贴同步码"></textarea>' +
-      '<button class="btn primary" id="sync-apply">导入并登录</button>');
+      '<div class="field"><input id="sync-tail" type="tel" inputmode="numeric" maxlength="4" placeholder="同账号手机号后 4 位" autocomplete="off"></div>' +
+      '<p class="sync-tip">导入前需验证同步码所属账号的手机尾号（后 4 位）。</p>' +
+      '<button class="btn primary" id="sync-apply">验证并导入登录</button>');
     $('sync-apply').addEventListener('click', applySyncCode);
     function useQrResult(r) {
       if (r && r.ok && r.text) {
         if ($('sync-in')) $('sync-in').value = r.text.trim();
-        applySyncCode();
+        toast('已识别同步码，请输入同账号手机号后 4 位');
+        if ($('sync-tail')) { try { $('sync-tail').focus(); } catch (e) {} }
       } else if (r && r.msg) {
         toast(r.msg);
       }
@@ -4016,9 +4168,20 @@
   async function applySyncCode() {
     var v = ($('sync-in') && $('sync-in').value ? $('sync-in').value : '').trim();
     if (!v) { toast('请先粘贴同步码'); return; }
+    var tailEl = $('sync-tail');
+    var tail = (tailEl && tailEl.value ? tailEl.value : '').replace(/\D/g, '').trim();
+    if (tail.length !== 4) {
+      toast('请输入同账号手机号后 4 位');
+      if (tailEl) { try { tailEl.focus(); } catch (e) {} }
+      return;
+    }
     var r = null;
-    try { r = JSON.parse(await call('importSession', v)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }
-    if (!r || !r.ok) { toast((r && r.msg) || '同步码无效'); return; }
+    try { r = JSON.parse(await call('importSession', v, tail)); } catch (e) { r = { ok: false, msg: '同步码无效' }; }
+    if (!r || !r.ok) {
+      toast((r && r.msg) || '同步码无效');
+      if (tailEl) { try { tailEl.focus(); if (tailEl.select) tailEl.select(); } catch (e) {} }
+      return;
+    }
     S.loggedIn = true;
     S.phone = r.phone || '';
     S.nickName = r.nickName || '';
@@ -4027,9 +4190,11 @@
     S.vin = r.vin || S.vin || '';
     S.avatar = r.avatar || '';
     S.bio = r.bio || '';
+    S.pin = r.pin || '';
+    updatePinState();
     closeSheet();
     lerr('');
-    toast('登录态已同步');
+    toast(S.pin ? '登录态与安全码已同步' : '登录态已同步，请填写安全码');
     resetData();
     enterApp();
   }
@@ -4044,6 +4209,7 @@
     $('sheet-logout-ok').addEventListener('click', function () {
       try { N.logout(); } catch (e) {}
       S.loggedIn = false; S.nickName = ''; S.aid = ''; S.avatar = ''; S.bio = '';
+      clearCache();
       closeSheet();
       showLogin();
       toast('已退出登录');
@@ -4299,7 +4465,7 @@
       S.ctrlRecent['FIND_VEHICLE'] = { op: 'OPEN', t: Date.now() };
       if (res.state === 'SUCCEED') toast('✓ 闪灯鸣笛 执行成功');
       else toast('✓ 闪灯鸣笛：' + (res.msg || '指令已下发'));
-      setTimeout(function () { refreshAll(false, true); }, 1200);
+      setTimeout(refreshSnapshot, 600);
     } else {
       toast('✗ 闪灯鸣笛 失败：' + ((res && res.msg) || '请稍后重试'));
     }
@@ -4771,6 +4937,8 @@
     $('prof-save').addEventListener('click', saveProfile);
     $('prof-phone').addEventListener('click', openPhoneSheet);
     $('prof-pw').addEventListener('click', openPwSheet);
+    if ($('me-pw-reset')) $('me-pw-reset').addEventListener('click', openPinResetSheet);
+    if ($('prof-pw-reset')) $('prof-pw-reset').addEventListener('click', openPinResetSheet);
     $('sheet-mask').addEventListener('click', function (e) {
       if (e.target === $('sheet-mask')) closeSheet();
     });

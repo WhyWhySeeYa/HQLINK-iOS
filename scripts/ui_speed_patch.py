@@ -59,7 +59,7 @@ def apply_ui_speed(web):
     js = _replace_once(js,
         "    var res = await call('control', op, type, '{}');",
         "    var res = await callControl(op, type, '{}', label);",
-        "var res = await callControl(op, type, '{}', label);", "runControl fast ack")
+        "var res = await sendControlCmd(op, type, label);", "runControl fast ack")
     js = _replace_once(js,
         "    var res = await call('control', 'OPEN', 'FIND_VEHICLE', '{}');",
         "    var res = await callControl('OPEN', 'FIND_VEHICLE', '{}', '闪灯鸣笛');",

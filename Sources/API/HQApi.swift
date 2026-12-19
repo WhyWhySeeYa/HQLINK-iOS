@@ -169,6 +169,27 @@ final class HQApi {
         }
     }
 
+    /// 只读接口（车况/定位/车型）的瞬时网络失败自动重试一次（不重试登录过期与业务错误）。
+    private func isTransient(_ r: HQResult) -> Bool {
+        if r.sessionExpired { return false }
+        if !r.error.isEmpty { return true }
+        if r.code == 0 || r.code >= 500 { return true }
+        if r.code == 200 && r.body.isEmpty { return true }
+        return false
+    }
+
+    private func runRetry(_ work: @escaping () -> HQResult, _ completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            let first = work()
+            var out = first
+            if self.isTransient(first) {
+                Thread.sleep(forTimeInterval: 0.5)
+                out = work()
+            }
+            DispatchQueue.main.async { completion(out) }
+        }
+    }
+
     // MARK: - 登录
 
     func sendCode(_ phone: String, completion: @escaping (HQResult) -> Void) {
@@ -215,11 +236,11 @@ final class HQApi {
     // MARK: - 车况 / 位置 / 驾驶 / 控车
 
     func snapshot(completion: @escaping (HQResult) -> Void) {
-        run({ self.postJSON(HQConfig.host + "/vehicle-status/public/condition/getSnapshotV2", ["vin": self.store.vin]) }, completion)
+        runRetry({ self.postJSON(HQConfig.host + "/vehicle-status/public/condition/getSnapshotV2", ["vin": self.store.vin]) }, completion)
     }
 
     func location(completion: @escaping (HQResult) -> Void) {
-        run({ self.execute(self.makeRequest(HQConfig.host + "/location/public/location/getLastLocation?uniqueId=" + self.store.vin)) }, completion)
+        runRetry({ self.execute(self.makeRequest(HQConfig.host + "/location/public/location/getLastLocation?uniqueId=" + self.store.vin)) }, completion)
     }
 
     func vhlInfo(completion: @escaping (HQResult) -> Void) {
@@ -228,7 +249,7 @@ final class HQApi {
 
     func vehicleInfo(completion: @escaping (HQResult) -> Void) {
         let url = HQConfig.host + "/fusionLayer/ownership/queryDefaultVinByUserId?aid=" + store.aid + "&token=" + store.token
-        run({
+        runRetry({
             let r = self.execute(self.makeRequest(url, auth: true, contentType: "application/json"))
             // 自动学习本账号默认车辆的 VIN（后续 snapshot/location/control 等接口都依赖它）
             if r.ok, let o = HQJson.object(r.body),
@@ -412,6 +433,66 @@ final class HQApi {
     func pollAirSync(_ operationId: String) -> HQResult {
         let url = HQConfig.host + "/ca-ac-control/public/control/polling"
         return execute(makeRequest(url, method: "POST", body: jsonBody(["operationId": operationId, "vin": store.vin]), auth: true, contentType: "application/json"))
+    }
+
+    // MARK: - 官方控车安全码（6 位 PIN）修改 / 重置
+
+    /// 发送重置安全码短信验证码（官方 useFlag=carOwner_app_resetPinCode，对应 HQLINK_WEB /api/hq/pin/sendCode）
+    func sendPinCode(completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            _ = self.ensureClock()
+            var r = self.doSendPinCode()
+            if !r.ok && r.body.contains("非法请求拦截") {
+                _ = self.forceCalibrateClock()
+                r = self.doSendPinCode()
+            }
+            DispatchQueue.main.async { completion(r) }
+        }
+    }
+
+    private func doSendPinCode() -> HQResult {
+        let phone = self.store.string("phone")
+        guard phone.count == 11 else {
+            var r = HQResult(); r.error = "当前登录账号缺少绑定手机号，请重新登录后再试"; return r
+        }
+        let url = HQConfig.host + "/user/verifyCode/getVerifyCode?ruleFlag=defaultRule&useFlag=carOwner_app_resetPinCode&mobile=" + HQApi.urlEncode(phone)
+        return execute(makeRequest(url, contentType: "*/*"))
+    }
+
+    /// 官方「红旗智联」resetPinCode：短信验证码 + 新安全码，均 AES 加密后以表单提交
+    func resetOfficialPin(_ code: String, _ pin: String, completion: @escaping (HQResult) -> Void) {
+        bg.async {
+            _ = self.ensureClock()
+            var r = self.doResetPin(code, pin)
+            if !r.ok && r.body.contains("非法请求拦截") {
+                _ = self.forceCalibrateClock()
+                r = self.doResetPin(code, pin)
+            }
+            DispatchQueue.main.async { completion(r) }
+        }
+    }
+
+    private func doResetPin(_ code: String, _ pin: String) -> HQResult {
+        let c = code.filter { "0123456789".contains($0) }
+        let p = pin.filter { "0123456789".contains($0) }
+        if c.count < 4 || c.count > 8 {
+            var r = HQResult(); r.error = "请输入正确的短信验证码"; return r
+        }
+        if p.count != 6 {
+            var r = HQResult(); r.error = "请输入 6 位数字新安全码"; return r
+        }
+        let form = [
+            "verifyCode=" + HQApi.urlEncode(HQCrypto.encPin(c)),
+            "ruleFlag=defaultRule",
+            "useFlag=carOwner_app_resetPinCode",
+            "pinCode=" + HQApi.urlEncode(HQCrypto.encPin(p)),
+            "vin=" + HQApi.urlEncode(self.store.vin),
+            "dealType=encrypt",
+            "version=1"
+        ].joined(separator: "&")
+        return execute(makeRequest(HQConfig.host + "/vehicle-customer/vehicleAccRel/resetPinCode",
+                                   method: "POST", body: form.data(using: .utf8), auth: true,
+                                   contentType: "application/x-www-form-urlencoded"))
     }
 
     // MARK: - 逆地理（高德网页服务，无需登录态）

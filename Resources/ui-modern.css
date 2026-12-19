@@ -175,3 +175,6 @@ button.onekey-meta:active{opacity:.7}
 /* Make the bottom sheet reliably scrollable on iOS WebKit */
 .sheet{max-height:88vh;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding-bottom:calc(26px + env(safe-area-inset-bottom,0px))}
 #sheet-body{padding-bottom:4px}
+.field .field-code{flex:none;height:36px;padding:0 12px;border-radius:12px;border:1px solid rgba(216,35,47,.18);background:rgba(216,35,47,.08);color:var(--red);font-family:inherit;font-size:12.5px;font-weight:700;letter-spacing:0;white-space:nowrap}
+.field .field-code:active{transform:scale(.96)}
+.field .field-code:disabled{opacity:.6;color:var(--ink3);background:rgba(15,30,60,.06);border-color:rgba(15,30,60,.08)}

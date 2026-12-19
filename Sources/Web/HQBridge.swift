@@ -106,7 +106,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             handleExportSession(s(a, 0))
 
         case "importSession":
-            reply(s(a, 1), handleImportSession(s(a, 0)))
+            reply(s(a, 2), handleImportSession(s(a, 0), s(a, 1)))
 
         case "copyText":
             UIPasteboard.general.string = s(a, 0)
@@ -161,6 +161,24 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
 
         case "setPin":
             store.setPin(s(a, 0))
+
+        case "sendPinCode":
+            let cb = s(a, 0)
+            api.sendPinCode { [weak self] r in self?.reply(cb, r.dict()) }
+
+        case "resetOfficialPin":
+            let code = s(a, 0), pin = s(a, 1), cb = s(a, 2)
+            api.resetOfficialPin(code, pin) { [weak self] r in
+                guard let self = self else { return }
+                var o = r.dict()
+                if r.ok {
+                    let clean = pin.filter { "0123456789".contains($0) }
+                    self.store.setPin(clean)
+                    o["msg"] = "官方安全密码已修改"
+                    o["pin"] = clean
+                }
+                self.reply(cb, o)
+            }
 
         case "openMap":
             HQUI.openMap(lat: s(a, 0), lng: s(a, 1), title: s(a, 2))
@@ -353,7 +371,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         let sameProf = phone == store.string("avatarPhone")
         let bio = sameProf ? store.string("localBio") : ""
         if sameProf && !store.string("localNick").isEmpty { nick = store.string("localNick") }
-        store.set("token", token)
+        store.setToken(token)
         store.set("phone", phone)
         store.set("nickName", nick)
         store.set("aid", aid)
@@ -390,7 +408,11 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             "aid": store.string("aid"),
             "kcId": store.string("kcId"),
             "token": store.token,
-            "grayRefreshToken": store.string("grayRefreshToken")
+            "grayRefreshToken": store.string("grayRefreshToken"),
+            "vin": store.vin,
+            "pin": store.pin,
+            "avatar": store.string("avatar"),
+            "bio": store.string("bio")
         ]
         guard let data = try? JSONSerialization.data(withJSONObject: o, options: []) else {
             reply(cb, "")
@@ -399,7 +421,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
         reply(cb, "HQ1." + data.base64EncodedString())
     }
 
-    private func handleImportSession(_ code: String) -> String {
+    private func handleImportSession(_ code: String, _ tail: String) -> String {
         let invalid = "{\"ok\":false,\"msg\":\"同步码无效\"}"
         var c = code.trimmingCharacters(in: .whitespacesAndNewlines)
         if c.hasPrefix("HQ1.") { c = String(c.dropFirst(4)) }
@@ -409,25 +431,36 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
               let o = HQJson.object(text) else { return invalid }
         let token = HQJson.str(o["token"])
         if token.isEmpty { return invalid }
-        let phone = HQJson.str(o["phone"])
+        let phone = HQJson.str(o["phone"]).filter { "0123456789".contains($0) }
+        if phone.count != 11 { return "{\"ok\":false,\"msg\":\"同步码缺少账号手机号，无法验证尾号\"}" }
+        let tailText = tail.filter { "0123456789".contains($0) }
+        if tailText.count != 4 { return "{\"ok\":false,\"msg\":\"请输入同账号手机号后 4 位\"}" }
+        if String(phone.suffix(4)) != tailText { return "{\"ok\":false,\"msg\":\"手机尾号不正确，请核对同步码所属账号\"}" }
         var nick = HQJson.str(o["nickName"])
         let aid = HQJson.str(o["aid"])
         let kcId = HQJson.str(o["kcId"])
-        let sameProf = !phone.isEmpty && phone == store.string("avatarPhone")
-        let bio = sameProf ? store.string("localBio") : ""
+        let samePhone = phone == store.string("phone") || phone == store.string("avatarPhone")
+        let sameProf = phone == store.string("avatarPhone")
+        let bio = sameProf ? store.string("localBio") : HQJson.str(o["bio"])
         if sameProf && !store.string("localNick").isEmpty { nick = store.string("localNick") }
-        store.set("token", token)
+        let vinIn = HQJson.str(o["vin"])
+        var syncPin = HQJson.str(o["pin"]).filter { "0123456789".contains($0) }
+        if syncPin.count > 6 { syncPin = String(syncPin.prefix(6)) }
+        if syncPin.count != 6 { syncPin = samePhone ? store.pin : "" }
+        store.setToken(token)
         store.set("phone", phone)
         store.set("nickName", nick)
         store.set("aid", aid)
         store.set("kcId", kcId)
         store.set("grayRefreshToken", HQJson.str(o["grayRefreshToken"]))
+        if vinIn.count == 17 { store.set("vin", vinIn) } else if !samePhone { store.set("vin", "") }
+        if !syncPin.isEmpty { store.setPin(syncPin) } else if !samePhone { store.setPin("") }
         if !sameProf {
             store.removeKeys(["avatar", "avatarPhone", "cloudNick", "cloudBio", "cloudAvatarUrl"])
         }
         let res: [String: Any] = [
             "ok": true, "nickName": nick, "bio": bio, "phone": phone, "aid": aid,
-            "hqAid": kcId, "vin": store.vin,
+            "hqAid": kcId, "vin": store.vin, "pin": store.pin,
             "avatar": sameProf ? store.string("avatar") : ""
         ]
         return HQJson.stringify(res)
