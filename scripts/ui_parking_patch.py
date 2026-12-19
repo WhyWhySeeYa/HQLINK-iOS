@@ -85,15 +85,20 @@ PARK_JS = r'''  /* ---------------- 停车拍照：车辆拍摄并上传到云�
     S.parkLoading = false;
     if (r && r.expired) { handleExpired(); return S.parkPhotos || []; }
     if (!r || !r.ok) {
+      S.parkDiag = { t: Date.now(), ok: false, code: (r && r.code) || 0, msg: (r && r.msg) || '读取停车照片失败', body: (r && r.body) || '' };
+      paintParkDiag();
+      if ($('pk-grid')) paintParkSheet();
       if (!silent) toast((r && r.msg) || '读取停车照片失败');
       return S.parkPhotos || [];
     }
+    S.parkDiag = { t: Date.now(), ok: true, code: r.code || 200, msg: '', body: r.body || '' };
     try {
       var o = JSON.parse(r.body) || {};
       var d = o.data || (o.result && o.result.data) || o.result || {};
       S.park = d;
       S.parkPhotos = normalizeParkPhotos(d);
       S.parkLoaded = true;
+      paintParkDiag();
       var prevSeen = readSeenPark();
       var newOnes = [];
       if (detectNew && prevSeen.length) newOnes = S.parkPhotos.filter(function (p) { return p && p.url && prevSeen.indexOf(p.url) < 0; });
@@ -181,16 +186,76 @@ PARK_JS = r'''  /* ---------------- 停车拍照：车辆拍摄并上传到云�
     }
   }
 
+  function parkDiagText() {
+    var d = S.parkDiag;
+    if (!d && !S.parkExpDiag) return '尚未查询车辆停车照片';
+    var lines = [];
+    if (d) {
+      var ts = new Date(d.t || Date.now());
+      var tm = ('0' + ts.getHours()).slice(-2) + ':' + ('0' + ts.getMinutes()).slice(-2) + ':' + ('0' + ts.getSeconds()).slice(-2);
+      lines.push('时间 ' + tm);
+      lines.push('结果 ' + (d.ok ? '成功' : '失败') + (d.code ? '（code=' + d.code + '）' : '') + ' · 照片 ' + ((S.parkPhotos || []).length) + ' 张');
+      if (d.msg) lines.push('提示 ' + d.msg);
+      if (d.body) lines.push('返回 ' + String(d.body).slice(0, 600));
+    }
+    if (S.parkExpDiag) lines.push('实验 ' + S.parkExpDiag);
+    return lines.join('\n');
+  }
+  function paintParkDiag() {
+    var el = $('pk-diag');
+    if (el) el.textContent = parkDiagText();
+  }
+  function setExpDiag(text) {
+    S.parkExpDiag = text || '';
+    paintParkDiag();
+  }
+  async function runExperiment(op, type, label) {
+    if (typeof ctrlBusy !== 'undefined' && ctrlBusy) { toast('上一条指令执行中，请稍候…'); return; }
+    if (!S.pin) { toast('请先设置服务安全密码'); openPinSheet(); return; }
+    ctrlBusy = true;
+    toast(label + ' · 指令已下发…');
+    var res = await callControl(op, type, '{}', label);
+    ctrlBusy = false;
+    if (res && res.expired) return handleExpired();
+    if (res && res.ok) {
+      recordCtrlUsage(type);
+      S.ctrlRecent[type] = { op: op, t: Date.now() };
+      setExpDiag(label + '：已下发（' + (res.msg || '等待车辆响应') + '）');
+      toast('✓ ' + label + '：' + (res.msg || '指令已下发'));
+    } else {
+      var em = (res && res.msg) || '请稍后重试';
+      setExpDiag(label + ' 失败：' + em);
+      toast('✗ ' + label + ' 失败：' + em);
+    }
+  }
   function openMyParkSheet() {
     var h = '<div class="pk-head"><div><h3>停车拍照</h3>' +
       '<p class="pk-sub">车辆停车后自动拍摄并上传到红旗云端，共 <b id="pk-count">' + ((S.parkPhotos || []).length) + '</b> 张</p></div>' +
       '<button class="pk-close" id="pk-close" type="button" aria-label="关闭"><svg class="ic"><use href="#i-x"/></svg></button></div>' +
       '<div class="pk-grid" id="pk-grid"></div>' +
       '<div class="pk-actions"><button class="pk-act primary" id="pk-refresh" type="button"><svg class="ic"><use href="#i-refresh"/></svg>刷新照片</button></div>' +
-      '<p class="pk-tip">照片由车辆自身摄像头拍摄并推送至云端，需要车辆开启「停车拍照」功能，并在停车熄火后触发上传。</p>';
+      '<p class="pk-tip">照片由车辆自身摄像头拍摄并推送至云端，需要车辆开启「停车拍照」功能，并在停车熄火后触发上传。</p>' +
+      '<div class="pk-diag-box"><div class="pk-diag" id="pk-diag"></div><button type="button" class="pk-diag-copy" id="pk-diag-copy">复制诊断信息</button></div>' +
+      '<details class="pk-exp" id="pk-exp"><summary>实验功能 · 哨兵模式 / 车内影像（车端支持才有效）</summary>' +
+      '<div class="pk-exp-row"><b>哨兵模式</b><button type="button" data-exp="SENTRY_MODE" data-op="OPEN">开启</button><button type="button" data-exp="SENTRY_MODE" data-op="CLOSE">关闭</button></div>' +
+      '<div class="pk-exp-row"><b>车内影像</b><button type="button" data-exp="VIDEO" data-op="OPEN">开启</button><button type="button" data-exp="VIDEO" data-op="CLOSE">关闭</button></div>' +
+      '<p class="pk-exp-tip">以上为官方协议中未验证的实验指令，仅记录接口返回结果，不保证车辆会执行或产生停车照片。</p>' +
+      '</details>';
     openSheet(h);
     $('pk-close').addEventListener('click', closeSheet);
     $('pk-refresh').addEventListener('click', function () { loadParking(false, true); });
+    $('pk-diag-copy').addEventListener('click', function () { try { N.copyText(parkDiagText()); } catch (e) {} });
+    var expBox = $('pk-exp');
+    if (expBox) expBox.addEventListener('click', function (ev) {
+      var t = ev.target;
+      var b = t && t.closest ? t.closest('[data-exp]') : null;
+      if (!b) return;
+      ev.preventDefault();
+      var type = b.getAttribute('data-exp'), op = b.getAttribute('data-op');
+      var nm = type === 'SENTRY_MODE' ? '哨兵模式' : '车内影像';
+      runExperiment(op, type, nm + (op === 'OPEN' ? '开启' : '关闭'));
+    });
+    paintParkDiag();
     paintParkSheet();
     loadParking(true, true).then(function () { if ($('pk-grid')) { paintParkSheet(); prefetchParkImages(); } });
   }
@@ -201,7 +266,9 @@ PARK_JS = r'''  /* ---------------- 停车拍照：车辆拍摄并上传到云�
     var cnt = $('pk-count'); if (cnt) cnt.textContent = list.length;
     var html = '';
     if (!list.length) {
-      html += '<div class="pk-empty">暂无停车照片<em>车辆停车并开启停车拍照后，照片会自动上传到这里</em></div>';
+      if (S.parkLoading) html += '<div class="pk-empty">正在查询车辆停车照片…<em>正在向红旗云端获取</em></div>';
+      else if (S.parkDiag && !S.parkDiag.ok) html += '<div class="pk-empty">查询失败<em>' + esc(S.parkDiag.msg || '请查看下方诊断信息') + '</em></div>';
+      else html += '<div class="pk-empty">暂无停车照片<em>车辆停车并开启停车拍照后，照片会自动上传到这里</em></div>';
     }
     for (var i = 0; i < list.length; i++) {
       var p = list[i];
@@ -342,6 +409,16 @@ PARK_CSS = r'''
 .pk-img-btn.pk-ph{display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:11px;font-weight:600;text-align:center;padding:6px}
 .pk-ph-load,.pk-ph-err{display:block;line-height:1.4}
 .pk-ph-err{color:var(--red)}
+.pk-diag-box{margin-top:10px;padding:9px 10px;border-radius:12px;background:#f5f6f8;border:1px solid #e9ebee}
+.pk-diag{margin:0;font-size:10.5px;line-height:1.5;color:#5b6470;white-space:pre-wrap;word-break:break-all;max-height:130px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+.pk-diag-copy{margin-top:6px;height:28px;padding:0 10px;border-radius:9px;border:1px solid #e3e5e8;background:#fff;color:#343a40;font-family:inherit;font-size:11px;font-weight:700}
+.pk-exp{margin-top:10px;border-radius:12px;background:#fff8f2;border:1px solid #f5e3d3;padding:8px 10px}
+.pk-exp summary{font-size:11.5px;font-weight:800;color:#a85a00;cursor:pointer;outline:none}
+.pk-exp-row{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px}
+.pk-exp-row b{flex:1;font-weight:700;color:var(--ink)}
+.pk-exp-row button{height:30px;padding:0 10px;border-radius:9px;border:1px solid #f0d6c0;background:#fff;color:#a85a00;font-family:inherit;font-size:11.5px;font-weight:700}
+.pk-exp-row button:active{transform:scale(.96)}
+.pk-exp-tip{margin:8px 0 0 !important;font-size:10.5px !important;line-height:1.55 !important;color:#9a7a5c !important}
 '''
 
 def apply_ui_parking(web, resources):
@@ -390,7 +467,7 @@ def apply_ui_parking(web, resources):
     js = _rep(js,
         "    snap: null, loc: null, locAddr: '', locFull: '', locTitle: '', vehicle: null, plate: '', drive: null, park: null, tires: [],\n",
         "    snap: null, loc: null, locAddr: '', locFull: '', locTitle: '', vehicle: null, plate: '', drive: null, park: null, tires: [],\n"
-        "    parkPhotos: [], parkLoaded: false, parkLoading: false, parkLightbox: -1,\n",
+        "    parkPhotos: [], parkLoaded: false, parkLoading: false, parkLightbox: -1, parkDiag: null, parkExpDiag: '',\n",
         "parkPhotos: []", "state fields")
 
     # ---- 移除旧版云端停车照片加载函数（由新版 loadParking 取代） ----
@@ -426,7 +503,7 @@ def apply_ui_parking(web, resources):
     js = _rep(js,
         "              list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };\n    clearCache();\n  }\n",
         "              list: [], page: 0, hasMore: true, listLoading: false, periodLoading: false, listError: '', periodError: '' };\n"
-        "    S.parkPhotos = []; S.parkLoaded = false; S.parkLoading = false; S.parkLightbox = -1;\n"
+        "    S.parkPhotos = []; S.parkLoaded = false; S.parkLoading = false; S.parkLightbox = -1; S.parkDiag = null; S.parkExpDiag = '';\n"
         "    lockPhotoSeq = (lockPhotoSeq || 0) + 1;\n"
         "    try { window.HQ_CAP_TYPES = null; } catch (e) {}\n"
         "    try { OFF_CAR = { asked: false, img: '', keys: '', diag: '', diag2: '', applied: '' }; } catch (e) {}\n"

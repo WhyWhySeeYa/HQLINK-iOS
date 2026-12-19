@@ -248,3 +248,13 @@ button.onekey-meta:active{opacity:.7}
 .pk-img-btn.pk-ph{display:flex;align-items:center;justify-content:center;color:var(--ink3);font-size:11px;font-weight:600;text-align:center;padding:6px}
 .pk-ph-load,.pk-ph-err{display:block;line-height:1.4}
 .pk-ph-err{color:var(--red)}
+.pk-diag-box{margin-top:10px;padding:9px 10px;border-radius:12px;background:#f5f6f8;border:1px solid #e9ebee}
+.pk-diag{margin:0;font-size:10.5px;line-height:1.5;color:#5b6470;white-space:pre-wrap;word-break:break-all;max-height:130px;overflow:auto;font-family:ui-monospace,Menlo,monospace}
+.pk-diag-copy{margin-top:6px;height:28px;padding:0 10px;border-radius:9px;border:1px solid #e3e5e8;background:#fff;color:#343a40;font-family:inherit;font-size:11px;font-weight:700}
+.pk-exp{margin-top:10px;border-radius:12px;background:#fff8f2;border:1px solid #f5e3d3;padding:8px 10px}
+.pk-exp summary{font-size:11.5px;font-weight:800;color:#a85a00;cursor:pointer;outline:none}
+.pk-exp-row{display:flex;align-items:center;gap:6px;margin-top:8px;font-size:12px}
+.pk-exp-row b{flex:1;font-weight:700;color:var(--ink)}
+.pk-exp-row button{height:30px;padding:0 10px;border-radius:9px;border:1px solid #f0d6c0;background:#fff;color:#a85a00;font-family:inherit;font-size:11.5px;font-weight:700}
+.pk-exp-row button:active{transform:scale(.96)}
+.pk-exp-tip{margin:8px 0 0 !important;font-size:10.5px !important;line-height:1.55 !important;color:#9a7a5c !important}
