@@ -25,6 +25,7 @@ FUEL = r'''  function fuelNumber(value) {
       var lo = fuelNumber(c.tankMin), hi = fuelNumber(c.tankMax);
       if (lo !== null && hi !== null && hi > lo) { range = [lo, hi]; break; }
     }
+    var knownModel = /^(?:HS5|HS5LOW|HS5MID|C255|C25510|H5|HS7|H9)$/.test(model) || (!code && /^(?:HS5|H5|HS7|H9)/.test(name));
     if (!range) {
       if (/^(?:HS5|HS5LOW|HS5MID|C255)$/.test(model) || (!code && /^HS5(?:\D|$)/.test(name))) range = [4, 61];
       else if (model === 'C25510') range = [4, 57.6];
@@ -32,6 +33,8 @@ FUEL = r'''  function fuelNumber(value) {
       else if (model === 'HS7') range = [4.5, 71];
       else if (model === 'H9') range = [4, 59];
     }
+    // 未收录车型且官方配置也没有油箱标定：不把未知信号当油量显示
+    if (!range && !knownModel) return null;
     var litres = raw, fraction = null;
     if (model === 'H5') {
       // Legacy H5 reports a 15-step gauge, not a volume. HS5 never uses this path.

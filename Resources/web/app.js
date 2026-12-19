@@ -802,68 +802,24 @@
   var SOS_CATS = [
     { key: 'traffic', name: '交警', sub: '交通事故报警', icon: 'i-shield', tone: 'blue', hotline: '122',
       note: '全国交通事故报警 122 · 高速公路报警救援 12122',
-      spots: [
-        { id: 'tr-lq', name: '和县交警大队姥桥中队', tag: '24小时 · 最近', tel: '0555-5582666', addr: '安徽省马鞍山市和县郑蒲港新区镇淮路470号', lat: 31.623305, lng: 118.341346 },
-        { id: 'tr-xb', name: '和县交警大队西埠中队', tag: '交警中队', tel: '0555-5371029', addr: '安徽省马鞍山市和县西埠镇105省道西埠收费站处', lat: 31.767460, lng: 118.250769 },
-        { id: 'tr-vh', name: '和县交警大队车辆管理所', tag: '车驾管业务', tel: '0555-5314996', addr: '安徽省马鞍山市和县历阳镇西和路62号', lat: 31.736398, lng: 118.334572 },
-        { id: 'tr-acc', name: '和县交警大队事故处理中队', tag: '事故处理 · 24小时', tel: '122', addr: '安徽省马鞍山市和县历阳镇文昌北路228号', lat: 31.725441, lng: 118.369588 }
-      ] },
+      spots: [] },
     { key: 'police', name: '派出所', sub: '报警求助 / 治安', icon: 'i-user', tone: 'indigo', hotline: '110',
       note: '全国报警求助 110 · 紧急情况可直接拨打',
-      spots: [
-        { id: 'po-gq', name: '功桥派出所', tag: '24小时 · 就近派出所', tel: '0555-5302602', addr: '安徽省马鞍山市和县功桥镇北大街3号', lat: 31.571198, lng: 118.195102 },
-        { id: 'po-lq', name: '姥桥派出所', tag: '24小时', tel: '0555-5362110', addr: '安徽省马鞍山市和县姥桥镇枝江路42号（镇淮花园四期北门对面）', lat: 31.623659, lng: 118.350557 },
-        { id: 'po-xb', name: '西埠派出所', tag: '24小时', tel: '0555-5371049', addr: '安徽省马鞍山市和县西埠镇346国道与振兴东街交叉口西320米', lat: 31.768598, lng: 118.273538 }
-      ] },
+      spots: [] },
     { key: 'insurance', name: '保险', sub: '车险报案 / 寿险服务', icon: 'i-shield', tone: 'green', hotline: '95518',
       hotlines: { picc: '95518', pingan: '95511', cpic: '95500', guoshou: '95519', dadi: '95590', tianan: '95505', taiping: '95589', xinhua: '95567', zhonghua: '95585', yangguang: '95510', huaan: '95556' },
       note: '车险 24h 报案：人保 95518 · 太保 95500 · 平安 95511 · 国寿 95519 · 大地 95590 · 天安 95505 · 中华 95585 · 阳光 95510 · 华安 95556 · 太平 95589',
       subcats: [{ key: 'all', label: '全部' }, { key: 'picc', label: '人保' }, { key: 'pingan', label: '平安' }, { key: 'cpic', label: '太保' }, { key: 'guoshou', label: '国寿' }, { key: 'dadi', label: '大地' }, { key: 'tianan', label: '天安' }, { key: 'taiping', label: '太平' }, { key: 'xinhua', label: '新华' }, { key: 'zhonghua', label: '中华' }, { key: 'yangguang', label: '阳光' }, { key: 'huaan', label: '华安' }],
-      spots: [
-        { id: 'in-cpic', sub: 'cpic', name: '太保产险和县支公司', kind: 'auto', tag: '24h报案 95500', tel: '0555-5331627', addr: '安徽省马鞍山市和县历阳镇安天国际城和州路商铺01-02号', lat: 31.710233, lng: 118.351673 },
-        { id: 'in-cpic-mas', sub: 'cpic', name: '太保产险马鞍山中心支公司', kind: 'auto', tag: '市级中支', tel: '0555-2367356', addr: '安徽省马鞍山市雨山区经济技术开发区富马智赢科技园14栋7层', lat: 31.640800, lng: 118.505284 },
-        { id: 'in-pingan', sub: 'pingan', name: '平安产险（滨河大道店）', kind: 'auto', tag: '24h报案 95511', tel: '95511', addr: '安徽省马鞍山市和县滨河大道印象滨河南3门西80米', lat: 31.705941, lng: 118.361195 },
-        { id: 'in-pingan-mas', sub: 'pingan', name: '平安产险马鞍山中心支公司', kind: 'auto', tag: '市级中支', tel: '0555-2342379', addr: '安徽省马鞍山市花山区秀山大道999号汇金国际金融中心19层', lat: 31.691093, lng: 118.562480 },
-        { id: 'in-guoshou', sub: 'guoshou', name: '国寿财险和县支公司', kind: 'auto', tag: '24h报案 95519', tel: '0555-2977168', addr: '安徽省马鞍山市和县历阳镇华辰香格里拉和州路商铺12-14号', lat: 31.705665, lng: 118.352519 },
-        { id: 'in-guoshou-mas', sub: 'guoshou', name: '国寿财险马鞍山中心支公司', kind: 'auto', tag: '市级中支', tel: '0555-3707716', addr: '安徽省马鞍山市雨山区商业步行街4号楼3楼', lat: 31.677479, lng: 118.498968 },
-        { id: 'in-guoshou-life', sub: 'guoshou', name: '国寿寿险和县支公司', kind: 'life', tag: '寿险 · 健康意外', tel: '0555-5314422', addr: '安徽省马鞍山市和县历阳镇历阳中路3号', lat: 31.715548, lng: 118.363785 },
-        { id: 'in-dadi', sub: 'dadi', name: '大地财险和县支公司', kind: 'auto', tag: '24h报案 95590', tel: '0555-8881107', addr: '安徽省马鞍山市和县郑蒲港新区姥桥公租商业2#楼6号门面房', lat: 31.628521, lng: 118.336764 },
-        { id: 'in-dadi-mas', sub: 'dadi', name: '大地财险马鞍山中心支公司', kind: 'auto', tag: '市级中支', tel: '0555-2225902', addr: '安徽省马鞍山市雨山区印山东路690号', lat: 31.663567, lng: 118.532392 },
-        { id: 'in-tianan', sub: 'tianan', name: '天安财险和县营销服务部', kind: 'auto', tag: '车险 · 营业部', tel: '0555-5337166', addr: '安徽省马鞍山市和县滨河大道中段北侧印象滨河4#楼1号、2号商铺', lat: 31.706344, lng: 118.362780 },
-        { id: 'in-shenneng-mas', sub: 'tianan', name: '申能财险马鞍山中心支公司', kind: 'auto', tag: '原天安 · 市中支', tel: '0555-2110092', addr: '安徽省马鞍山市雨山区印山西路666号三楼', lat: 31.663660, lng: 118.494520 },
-        { id: 'in-picc', sub: 'picc', name: '人保财险和县支公司', kind: 'auto', tag: '24h报案 95518', tel: '0555-5320808', addr: '安徽省马鞍山市和县历阳镇陋室西街309号', lat: 31.719266, lng: 118.357215 },
-        { id: 'in-picc-mas', sub: 'picc', name: '人保财险马鞍山市分公司', kind: 'auto', tag: '市级分公司', tel: '0555-2399280', addr: '安徽省马鞍山市花山区慈湖河路与湖南东路交叉口南50米', lat: 31.683809, lng: 118.532358 },
-        { id: 'in-taiping', sub: 'taiping', name: '太平财险和县支公司', kind: 'auto', tag: '车险 · 营业部', tel: '0555-7112290', addr: '安徽省马鞍山市和县历阳镇碧桂园豪园商业一号楼102、103室', lat: 31.734975, lng: 118.344375 },
-        { id: 'in-tpl-life', sub: 'taiping', name: '太平人寿和县支公司', kind: 'life', tag: '寿险 · 健康险', tel: '0555-5333520', addr: '安徽省马鞍山市和县历阳镇中央花园11栋', lat: 31.735962, lng: 118.349933 },
-        { id: 'in-xh-life', sub: 'xinhua', name: '新华保险和县支公司', kind: 'life', tag: '寿险 · 重疾医疗', tel: '0555-5329519', addr: '安徽省马鞍山市和县历阳镇滨河大道印象滨河小区7号楼3号商铺', lat: 31.706211, lng: 118.363039 },
-        { id: 'in-xh-mas', sub: 'xinhua', name: '新华保险马鞍山中心支公司', kind: 'life', tag: '市级中支 · 寿险', tel: '0555-2422066', addr: '安徽省马鞍山市花山区湖南东路2899号财富广场1-701', lat: 31.684005, lng: 118.528151 },
-        { id: 'in-zhonghua-mas', sub: 'zhonghua', name: '中华联合财险马鞍山中心支公司', kind: 'auto', tag: '24h报案 95585', tel: '0555-2930222', addr: '安徽省马鞍山市花山区家和花园6栋104、301-306', lat: 31.667575, lng: 118.520613 },
-        { id: 'in-sun-life', sub: 'yangguang', name: '阳光人寿和县支公司', kind: 'life', tag: '寿险 · 健康意外', tel: '0555-5330488', addr: '安徽省马鞍山市和县历阳镇和州路九龙华庭133号', lat: 31.712247, lng: 118.352138 },
-        { id: 'in-sun-mas', sub: 'yangguang', name: '阳光人寿马鞍山中心支公司', kind: 'life', tag: '寿险 · 市中支', tel: '0555-8888605', addr: '安徽省马鞍山市雨山区万达中心写字楼3栋20层2011-2015室', lat: 31.657575, lng: 118.505275 },
-        { id: 'in-huaan-mas', sub: 'huaan', name: '华安财险马鞍山中心支公司', kind: 'auto', tag: '24h报案 95556', tel: '0555-2822377', addr: '安徽省马鞍山市雨山区雨山西路205号鹏融大厦1113-1116室', lat: 31.672728, lng: 118.505142 }
-      ] },
+      spots: [] },
     { key: 'hospital', name: '医院', sub: '急救 / 就近就医', icon: 'i-med', tone: 'red', hotline: '120',
       note: '全国急救电话 120 · 严重伤情先拨打 120',
-      spots: [
-        { id: 'ho-gq', name: '功桥镇中心卫生院', tag: '最近 · 门急诊', tel: '0555-5301020', addr: '安徽省马鞍山市和县功桥镇功桥街道新大街', lat: 31.568280, lng: 118.194182 },
-        { id: 'ho-lq', name: '姥桥镇中心卫生院', tag: '卫生院 · 24小时', tel: '0555-5560136', addr: '安徽省马鞍山市和县姥桥镇姥桥街道新南路024县道', lat: 31.603277, lng: 118.310606 },
-        { id: 'ho-zy', name: '和县中医院', tag: '中医 / 急诊', tel: '0555-5312471', addr: '安徽省马鞍山市和县历阳镇历阳中路135号', lat: 31.714609, lng: 118.361701 },
-        { id: 'ho-rm', name: '和县人民医院', tag: '二级甲等 · 综合医院', tel: '0555-5312453', addr: '安徽省马鞍山市和县海峰路与禹锡路交叉口', lat: 31.736842, lng: 118.342117 }
-      ] },
-    { key: 'dealer', name: '4S', sub: '红旗授权经销商', icon: 'i-car', tone: 'gold', hotline: '0555-8367555',
+      spots: [] },
+    { key: 'dealer', name: '4S', sub: '红旗授权经销商', icon: 'i-car', tone: 'gold', hotline: '',
       note: '红旗授权 4S 店 · 售后 / 拖车救援可先联系就近门店',
-      spots: [
-        { id: 'de-jfl', name: '马鞍山金福联（一汽红旗4S店）', tag: '最近 · 售后 0555-8367555', tel: '0555-8367555', addr: '安徽省马鞍山市雨山区湖西南路3380号2栋', lat: 31.640330, lng: 118.498817 },
-        { id: 'de-wh', name: '芜湖宏祺（红旗体验中心）', tag: '红旗授权 · 芜湖鸠江', tel: '0553-2217799', addr: '安徽省芜湖市鸠江经济开发区龙腾路63-17号', lat: 31.378088, lng: 118.459095 }
-      ] },
+      spots: [] },
     { key: 'repair', name: '汽修', sub: '维修 / 保养 / 拖车', icon: 'i-wrench', tone: 'amber', hotline: '',
       note: '报价与救援请以门店电话确认为准',
-      spots: [
-        { id: 're-thumb', name: '大拇指汽修保养服务中心', tag: '最近 · 维修/钣喷/洗车', tel: '', addr: '安徽省马鞍山市和县功桥镇为民街1号', lat: 31.568618, lng: 118.195025 },
-        { id: 're-run', name: '润恒汽车维修保养服务中心', tag: '维修/保养', tel: '0555-5301689', addr: '安徽省马鞍山市和县功桥镇功桥街道121号', lat: 31.568618, lng: 118.195025 },
-        { id: 're-cm', name: '巢马汽车维修有限公司', tag: '综合维修 · 姥桥', tel: '', addr: '安徽省马鞍山市和县姥桥镇206省道362号', lat: 31.597312, lng: 118.311604 },
-        { id: 're-by', name: '百援汽车养护中心', tag: '养护/美容 · 姥桥', tel: '', addr: '安徽省马鞍山市和县姥桥镇南凤园路363号', lat: 31.600831, lng: 118.312167 }
-      ] }
+      spots: [] }
   ];
   if (!S.sosCat) S.sosCat = 'traffic';
   if (!S.sosSub) S.sosSub = 'all';
@@ -1081,7 +1037,7 @@
         '<div class="sos-hero-tt"><b>搜索“' + esc(q) + '”</b><span>共 ' + res.length + ' 个网点 · 全范围按驾车距离排序</span></div>' +
       '</div>';
       if (!res.length) {
-        sh += '<div class="glass sos-empty">没有找到相关网点<span>可搜索：公司名、网点名、地址、电话<br>例如「平安」「大地」「医院」「0555」</span></div>';
+        sh += '<div class="glass sos-empty">没有找到相关网点<span>可搜索：公司名、网点名、地址、电话<br>例如「平安」「医院」「交警」</span></div>';
       } else {
         for (var j2 = 0; j2 < res.length; j2++) {
           var it2 = res[j2], sp2 = it2.spot, cat2 = it2.cat;
@@ -1215,8 +1171,6 @@
 
 /* ---------------- 服务页（官方账号数据同步） ---------------- */
   var SVC_P = '/collect-public/v1/service/appointment';
-  var SVC_FALLBACK_CITY = { provinceName: '安徽省', provinceCode: 'AH0000', cityName: '马鞍山市', cityCode: 'AH1400' };
-  var SVC_FALLBACK_COORD = { lat: 31.567424, lng: 118.192123 };
   var SVC_APPT_SEQ = 0;
   var SVC_RECORD_EMPTY = {
     book: ['暂无预约记录', '预约保养、维修后，记录会同步显示在这里'],
@@ -1302,7 +1256,7 @@
         }
       }
     }
-    return svcFindCity('安徽省', '马鞍山市') || SVC_FALLBACK_CITY;
+    return { provinceName: '', provinceCode: '', cityName: '', cityCode: '' };
   }
   function svcGetCity() {
     if (!S.svcCity) S.svcCity = svcGuessCity();
@@ -1314,7 +1268,7 @@
       var la = Number(g.lat), lo = Number(g.lng);
       if (!isNaN(la) && !isNaN(lo)) return { lat: la.toFixed(6), lng: lo.toFixed(6) };
     }
-    return { lat: String(SVC_FALLBACK_COORD.lat), lng: String(SVC_FALLBACK_COORD.lng) };
+    return { lat: '', lng: '' };
   }
   function svcCoordKey(city, coords) {
     return city.cityCode + '|' + (Math.round(Number(coords.lat) * 100) / 100) + ',' + (Math.round(Number(coords.lng) * 100) / 100);
@@ -1338,7 +1292,10 @@
   }
   function svcFetchDealerList(city, coords) {
     var c = coords || svcCoords();
-    var path = '/hqService/api/thirdparty/dealer/getDealerListByPostionV3?cityCode=' + svcEnc(city.cityCode)
+    if (!city || (!city.cityCode && !String(c.lat || '').trim())) {
+      return Promise.resolve({ ok: false, msg: '暂未获取到车辆位置，请在预约页选择经销商城市', list: [] });
+    }
+    var path = '/hqService/api/thirdparty/dealer/getDealerListByPostionV3?cityCode=' + svcEnc(city.cityCode || '')
       + '&lon=' + svcEnc(c.lng) + '&lat=' + svcEnc(c.lat) + '&ifService=1';
     return hqReq('GET', path).then(function (res) {
       if (!res.ok) return { ok: false, msg: res.msg || '门店同步失败', list: [] };
@@ -2741,6 +2698,7 @@
       var lo = fuelNumber(c.tankMin), hi = fuelNumber(c.tankMax);
       if (lo !== null && hi !== null && hi > lo) { range = [lo, hi]; break; }
     }
+    var knownModel = /^(?:HS5|HS5LOW|HS5MID|C255|C25510|H5|HS7|H9)$/.test(model) || (!code && /^(?:HS5|H5|HS7|H9)/.test(name));
     if (!range) {
       if (/^(?:HS5|HS5LOW|HS5MID|C255)$/.test(model) || (!code && /^HS5(?:\D|$)/.test(name))) range = [4, 61];
       else if (model === 'C25510') range = [4, 57.6];
@@ -2748,6 +2706,8 @@
       else if (model === 'HS7') range = [4.5, 71];
       else if (model === 'H9') range = [4, 59];
     }
+    // 未收录车型且官方配置也没有油箱标定：不把未知信号当油量显示
+    if (!range && !knownModel) return null;
     var litres = raw, fraction = null;
     if (model === 'H5') {
       // Legacy H5 reports a 15-step gauge, not a volume. HS5 never uses this path.
@@ -3052,16 +3012,18 @@
   }
 
   var OFF_CAR = { asked: false, img: '', keys: '', diag: '', applied: '' };
+  var CAR_PLACEHOLDER_IMG = 'img/car_generic.svg';
+  function applyCarImage(vi) {
+    var series = String((vi && vi.seriesName) || '').toUpperCase().replace(/\s+/g, '');
+    var isH5 = series.indexOf('H5') === 0;
+    var src = isH5 ? 'img/car_h5.webp' : (OFF_CAR.img || CAR_PLACEHOLDER_IMG);
+    var el = $('car-static');
+    if (el && el.getAttribute('src') !== src) el.src = src;
+    var ab = $('appt-car-img');
+    if (ab && ab.getAttribute('src') !== src) ab.src = src;
+  }
   function applyOfficialCar(vi) {
-    var series = String((vi && vi.seriesName) || '');
-    var isH5 = series.toUpperCase().replace(/\s+/g, '').indexOf('H5') === 0;
-    function applyImg() {
-      var imgEl = $('car-static');
-      if (!imgEl || isH5 || !OFF_CAR.img) return;
-      if (OFF_CAR.applied === OFF_CAR.img) return;
-      OFF_CAR.applied = OFF_CAR.img;
-      imgEl.src = OFF_CAR.img;
-    }
+    function applyImg() { applyCarImage(vi); }
     applyImg();
     if (OFF_CAR.asked || !N || !N.officialCar) return;
     OFF_CAR.asked = true;

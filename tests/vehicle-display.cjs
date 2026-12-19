@@ -64,7 +64,9 @@ assert.equal(api.fuelReading({V175:{val:0}},S.vehicle).pct,0);
 assert.equal(api.fuelReading({V175:{val:15}}, {seriesCode:'HS5',tankMin:5,tankMax:55}).pct,20);
 assert.equal(api.fuelReading({V175:{val:15}}, {seriesCode:'H5'}).pct,100);
 assert.equal(api.fuelReading({V175:{val:15}}, {seriesCode:'HS5'}).pct,19);
-assert.equal(api.fuelReading({V175:{val:25}}, {seriesCode:'UNKNOWN'}).pct,null);
+assert.equal(api.fuelReading({V175:{val:25}}, {seriesCode:'UNKNOWN'}), null);
+assert.equal(api.fuelReading({V175:{val:25}}, {seriesCode:'HS6'}), null);
+assert.equal(api.fuelReading({V175:{val:25}}, {seriesCode:'UNKNOWN',tankMin:5,tankMax:55}).pct,40);
 console.log('PASS fuel: temperature independence, valid zero, missing/invalid readings, calibration, low fuel');
 
 const store = {name:'红旗体验中心（A & B 店）', addr:'示例路 18 号', lat:'30.123', lng:'120.456'};
