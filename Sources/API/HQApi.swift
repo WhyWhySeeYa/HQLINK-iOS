@@ -246,7 +246,7 @@ final class HQApi {
                 if probe.types.count >= 2 {
                     self.store.set("capTypes", probe.types.joined(separator: ","))
                 }
-                // 探测官方车图 / 3D 车模 URL（字段名未知，按值特征扫描）
+                // 探测官方车图 URL（字段名未知，按值特征扫描）
                 let found = HQOfficialCar.scan(vi: vi, full: first)
                 if !found.keys.isEmpty { self.store.set("vehInfoKeys", found.keys) }
                 if !found.candidates.isEmpty { self.store.set("vehDiag", found.candidates) }
@@ -254,10 +254,6 @@ final class HQApi {
                     self.store.set("officialCarImgUrl", found.img)
                     self.store.set("officialCarImgData", "")
                     self.downloadCarImage(found.img)
-                }
-                if !found.glb.isEmpty && self.store.string("officialCarGlbUrl") != found.glb {
-                    self.store.set("officialCarGlbUrl", found.glb)
-                    self.downloadCarGlb(found.glb)
                 }
             }
             return r
@@ -279,24 +275,6 @@ final class HQApi {
             guard let outData = out, !outData.isEmpty else { return }
             let dataUrl = (isPNG ? "data:image/png;base64," : "data:image/jpeg;base64,") + outData.base64EncodedString()
             self.store.set("officialCarImgData", dataUrl)
-        }
-    }
-
-    /// 下载官方 3D 车模（.glb）到 Application Support/hq/model.glb（由 hqapp://local/_cache/model.glb 提供）
-    private func downloadCarGlb(_ urlString: String) {
-        bg.async {
-            guard let url = URL(string: urlString) else { return }
-            var req = URLRequest(url: url)
-            req.setValue(HQConfig.userAgent, forHTTPHeaderField: "User-Agent")
-            let raw = self.client.sendSync(req, session: self.client.imageSession, timeout: 90)
-            guard raw.error == nil, let data = raw.data, data.count > 1000, data.count <= 80 * 1024 * 1024 else { return }
-            if let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first {
-                let d = dir.appendingPathComponent("hq", isDirectory: true)
-                try? FileManager.default.createDirectory(at: d, withIntermediateDirectories: true)
-                if (try? data.write(to: d.appendingPathComponent("model.glb"), options: .atomic)) != nil {
-                    self.store.set("officialCarGlbLocal", "1")
-                }
-            }
         }
     }
 

@@ -219,7 +219,7 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
             reply(cb, ["ok": true])
 
         case "officialCar":
-            // 返回官方车图/车模探测结果：img(dataURL) / keys(字段名) / diag / url / glb(hqapp 缓存地址)
+            // 返回官方车图探测结果：img(dataURL) / keys(字段名) / diag / url
             let cb = s(a, 0)
             var o: [String: Any] = [
                 "ok": true,
@@ -230,9 +230,6 @@ final class HQBridge: NSObject, WKScriptMessageHandler {
                 "capTypes": store.string("capTypes"),
                 "url": store.string("officialCarImgUrl")
             ]
-            if store.string("officialCarGlbLocal") == "1" && !store.string("officialCarGlbUrl").isEmpty {
-                o["glb"] = "hqapp://local/_cache/model.glb"
-            }
             reply(cb, o)
 
         case "nearby":

@@ -32,9 +32,10 @@ def patch(fn, pairs):
     print(f"{fn}: patched {changed}/{len(pairs)}")
 
 
-patch("car3d.js", [
-    ("'https://hqlink.local/glb/h5.glb'", "'hqapp://local/h5.glb'"),
-])
+if os.path.exists(os.path.join(web, "car3d.js")):
+    patch("car3d.js", [
+        ("'https://hqlink.local/glb/h5.glb'", "'hqapp://local/h5.glb'"),
+    ])
 
 patch("app.js", [
     ("  function init() {\n    var b = {};\n    try { b = JSON.parse(N.boot()); } catch (e) {}",
@@ -95,10 +96,11 @@ patch("app.js", [
 ])
 
 # ---- iOS 补丁（v0.0.0.23）：官方车图/车模自动探测（按登录账号的车型） ----
-patch("car3d.js", [
-    ("      loader.load('hqapp://local/h5.glb', function (gltf) {",
-     "      loader.load(window.__HQ_GLB_URL || 'hqapp://local/h5.glb', function (gltf) {"),
-])
+if os.path.exists(os.path.join(web, "car3d.js")):
+    patch("car3d.js", [
+        ("      loader.load('hqapp://local/h5.glb', function (gltf) {",
+         "      loader.load(window.__HQ_GLB_URL || 'hqapp://local/h5.glb', function (gltf) {"),
+    ])
 patch("app.js", [
     ("  function applyVehicle(r) {\n    if (!r || !r.ok) return;",
      "  var OFF_CAR = { asked: false, img: '', keys: '', diag: '', applied: '' };\n  function applyOfficialCar(vi) {\n    var series = String((vi && vi.seriesName) || '');\n    var isH5 = series.toUpperCase().replace(/\\s+/g, '').indexOf('H5') === 0;\n    function applyImg() {\n      var imgEl = $('car-static');\n      if (!imgEl || isH5 || !OFF_CAR.img) return;\n      if (OFF_CAR.applied === OFF_CAR.img) return;\n      OFF_CAR.applied = OFF_CAR.img;\n      imgEl.src = OFF_CAR.img;\n    }\n    applyImg();\n    if (OFF_CAR.asked || !N || !N.officialCar) return;\n    OFF_CAR.asked = true;\n    call('officialCar').then(function (r) {\n      if (!r) return;\n      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      applyImg();\n    });\n  }\n  function applyVehicle(r) {\n    if (!r || !r.ok) return;", "function applyOfficialCar(vi)"),
@@ -113,7 +115,7 @@ patch("app.js", [
     ("    var supported = [], hidden = [];\n    for (var i = 0; i < CTRL_CATALOG.length; i++) {\n      var c = CTRL_CATALOG[i];\n      if (feats[c.key]) supported.push(c.key); else hidden.push(c.key);\n    }\n    var label = rawSeries || '红旗';",
      "    var supported = [], hidden = [];\n    for (var i = 0; i < CTRL_CATALOG.length; i++) {\n      var c = CTRL_CATALOG[i];\n      if (feats[c.key]) supported.push(c.key); else hidden.push(c.key);\n    }\n    var _caps = (window.HQ_CAP_TYPES && window.HQ_CAP_TYPES.length) ? window.HQ_CAP_TYPES : null;\n    if (_caps) {\n      for (var _ci = 0; _ci < CTRL_CATALOG.length; _ci++) {\n        var _c = CTRL_CATALOG[_ci], _ok = false;\n        for (var _ii = 0; _ii < _c.items.length; _ii++) if (_caps.indexOf(_c.items[_ii].type) >= 0) { _ok = true; break; }\n        if (_ok) feats[_c.key] = true; else delete feats[_c.key];\n      }\n      supported = []; hidden = [];\n      for (var _cj = 0; _cj < CTRL_CATALOG.length; _cj++) {\n        var _c2 = CTRL_CATALOG[_cj];\n        if (feats[_c2.key]) supported.push(_c2.key); else hidden.push(_c2.key);\n      }\n      matched = true;\n      ruleName = '官方数据（' + _caps.length + ' 项）';\n    }\n    var label = rawSeries || '红旗';", "var _caps = (window.HQ_CAP_TYPES"),
     ("      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      applyImg();",
-     "      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || ''; OFF_CAR.diag2 = r.diag2 || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      if (r.capTypes) {\n        window.HQ_CAP_TYPES = String(r.capTypes).split(',');\n        if (S.vehicle) { S.capInfo = resolveCapabilities(S.vehicle); S.capsKey = ''; buildCtrl(); updateCtrlState(); }\n      }\n      applyImg();"),
+     "      OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || ''; OFF_CAR.diag2 = r.diag2 || '';\n      if (r.img) OFF_CAR.img = r.img;\n      if (r.glb) { window.__HQ_GLB_URL = r.glb; }\n      if (r.capTypes) {\n        window.HQ_CAP_TYPES = String(r.capTypes).split(',');\n        if (S.vehicle) { S.capInfo = resolveCapabilities(S.vehicle); S.capsKey = ''; buildCtrl(); updateCtrlState(); }\n      }\n      applyImg();", "OFF_CAR.diag2 = r.diag2 || ''"),
     ('      \'<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>\' +\n      \'<button class="btn ghost" id="about-close">关闭</button>\');',
      '      \'<p>已接入：短信验证码登录 · 车况同步 · 车型配置自适应远控 · 3D 车模实时状态 · 车内视角 · 驾驶数据与历史行程 · 车辆定位 · 在线更新。</p>\' +\n      (OFF_CAR.keys ? \'<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">车辆字段：\' + esc(OFF_CAR.keys) + (OFF_CAR.diag ? \'<br>图片候选：\' + esc(OFF_CAR.diag) : \'\') + \'</p>\' : \'\') +\n      (OFF_CAR.diag2 ? \'<p style="font-size:10px;line-height:1.5;color:#93a1b8;word-break:break-all">接口字段：\' + esc(OFF_CAR.diag2) + \'</p>\' : \'\') +\n      \'<button class="btn ghost" id="about-close">关闭</button>\');', '车辆字段：'),
 ])
@@ -194,3 +196,7 @@ apply_ui_drive(web)
 # Deal with original Android assets and already-patched iOS bundles identically.
 from ui_vehicle_patch import apply_vehicle_display
 apply_vehicle_display(web)
+
+# ---- iOS 补丁（v0.0.0.51）：移除 2.5D / 3D 车模资源与入口，压缩安装包 ----
+from strip_3d_patch import apply_strip_3d
+apply_strip_3d(web)

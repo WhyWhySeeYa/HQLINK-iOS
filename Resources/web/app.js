@@ -2557,60 +2557,6 @@
     });
   }
 
-  /* ---------------- 车漆颜色 ---------------- */
-  var PAINTS = [
-    { id: 'blue', name: '青川蓝', css: 'linear-gradient(145deg,#4f8fd6 0%,#1d4f8f 55%,#0f2f5c 100%)' },
-    { id: 'black', name: '极夜黑', css: 'linear-gradient(145deg,#4a4f57 0%,#1a1d22 55%,#07090c 100%)' },
-    { id: 'white', name: '珠光白', css: 'linear-gradient(145deg,#ffffff 0%,#e9ecea 55%,#c9cfcd 100%)' },
-    { id: 'silver', name: '朗霁银', css: 'linear-gradient(145deg,#e4e8ec 0%,#b3bac3 55%,#8b939d 100%)' },
-    { id: 'gold', name: '铂光金', css: 'linear-gradient(145deg,#e6d3b4 0%,#b79b76 55%,#8a7050 100%)' }
-  ];
-  function paintName(id) {
-    for (var i = 0; i < PAINTS.length; i++) if (PAINTS[i].id === id) return PAINTS[i].name;
-    return '朗霁银';
-  }
-  function paintCss(id) {
-    for (var i = 0; i < PAINTS.length; i++) if (PAINTS[i].id === id) return PAINTS[i].css;
-    return PAINTS[3].css;
-  }
-  function renderPaintBar() {
-    var el = $('paint-bar');
-    if (!el) return;
-    var open = S.paintOpen !== false;
-    el.classList.toggle('collapsed', !open);
-    var h = '';
-    var chevUp = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>';
-    var chevDn = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>';
-    if (!open) {
-      h = '<button class="paint-toggle paint-open" data-paint-toggle aria-label="展开色卡"><span class="paint-cur" style="background:' + paintCss(S.paint) + '"></span>' + chevDn + '</button>';
-    } else {
-      for (var i = 0; i < PAINTS.length; i++) {
-        var p = PAINTS[i];
-        h += '<button class="paint-dot' + (p.id === S.paint ? ' on' : '') + '" data-paint="' + p.id + '" aria-label="' + p.name + '" title="' + p.name + '" style="background:' + p.css + '"></button>';
-      }
-      h += '<button class="paint-toggle" data-paint-toggle aria-label="收起色卡">' + chevUp + '</button>';
-    }
-    el.innerHTML = h;
-  }
-  function applyStaticPaint() {
-    var img = $('car-static');
-    var mode = S.carMode || (S.mode3d ? '3d' : '2d');
-    if (img) img.className = 'car-static' + (mode !== '2d' ? ' hidden' : '');
-    var pano = document.querySelector('#car-stage .pano360');
-    if (pano) pano.className = 'pano360';
-    var pb = $('paint-bar');
-    if (pb) pb.classList.toggle('paint-off', mode !== '3d');
-    var stage = $('car-stage');
-    if (stage) stage.classList.toggle('stage-dark', mode === '3d');
-  }
-  function setPaint(id) {
-    S.paint = id || 'silver';
-    try { localStorage.setItem('hqlink_paint_static', S.paint); } catch (e) {}
-    renderPaintBar();
-    applyStaticPaint();
-    if (S.car3d && S.car3d.setPaint) S.car3d.setPaint(S.carMode === '3d' ? S.paint : 'blue');
-  }
-
   function enterApp() {
     $('login').classList.add('hidden');
     $('app').classList.remove('hidden');
@@ -2840,7 +2786,6 @@
     if (sunOpen) _openParts.push('天窗');
     if (trunkOpen) _openParts.push('后备箱');
     if (_openParts.length) hqNotifyOnce('parts_open', '车辆未关好', '检测到' + _openParts.join('、') + '处于开启状态', 60 * 60 * 1000);
-    if (S.car3d) S.car3d.setState(S.parts);
 
     // 车锁（V143/V173/V172/V174：0 为锁止，非 0 为解锁；任一车门开启也视为未锁）
     var lockSig = sigAny(map, ['V143', 'V173', 'V172', 'V174']);
@@ -3057,7 +3002,6 @@
       if (!r) return;
       OFF_CAR.keys = r.keys || ''; OFF_CAR.diag = r.diag || ''; OFF_CAR.diag2 = r.diag2 || '';
       if (r.img) OFF_CAR.img = r.img;
-      if (r.glb) { window.__HQ_GLB_URL = r.glb; }
       if (r.capTypes) {
         window.HQ_CAP_TYPES = String(r.capTypes).split(',');
         if (S.vehicle) { S.capInfo = resolveCapabilities(S.vehicle); S.capsKey = ''; buildCtrl(); updateCtrlState(); }
@@ -3088,7 +3032,6 @@
       var art = $('ar-trim'); if (art) art.textContent = [year, trim].join(' ').trim() || '—';
       var plate = rel.vehicleNumber || '—';
       if (plate !== '—') S.plate = plate;
-    if (plate !== '—' && S.car3d && S.car3d.setPlate) S.car3d.setPlate(plate);
       $('c-plate').textContent = plate;
       var arp = $('ar-plate'); if (arp) arp.textContent = plate;
       var mas = $('me-archive-sub'); if (mas) mas.textContent = plate !== '—' ? plate : '查看';
@@ -3188,7 +3131,6 @@
         if (type === 'WINDOW') p.windowsOpen = op === 'OPEN';
         if (type === 'LOCK' && op === 'LOCK') { p.doorOpen = false; p.windowsOpen = false; }
         S.parts = p;
-        if (S.car3d) S.car3d.setState(p);
       }
       if (type !== 'LOCK') buildCtrl();
       updateCtrlState();
@@ -4218,70 +4160,12 @@
     UP.timer = setInterval(function () { checkUpdate(false); }, 60000);
   }
 
-  /* ---------------- 静态图 / 2.5D / 3D 车模切换 ---------------- */
-  function ensureCar3D(cv) {
-    if (S.car3d) return true;
-    try {
-      S.car3d = window.Car3D(cv);
-      window.__hqlCar = S.car3d;
-      if (S.car3d) {
-        var pt = S.plate || ($('c-plate') && $('c-plate').textContent) || '';
-        if (pt && pt.indexOf('—') < 0 && S.car3d.setPlate) S.car3d.setPlate(pt);
-        if (S.car3d.setPaint) S.car3d.setPaint(S.paint);
-        if (S.parts && S.car3d.setState) S.car3d.setState(S.parts);
-      }
-    } catch (e) { try { console.log('car3d init fail ' + e); } catch (_) {} }
-    return !!S.car3d;
-  }
-  function setCarMode(mode) {
-    if (mode !== '2d' && mode !== '25d' && mode !== '3d') mode = '2d';
-    var img = $('car-static'), cv = $('car3d'), b3 = $('btn-3d'), b25 = $('btn-25d');
-    if (!cv) return;
-    if (mode !== '2d') {
-      if (!window.Car3D) { toast('车模组件尚未就绪'); return; }
-      if (!ensureCar3D(cv)) { toast(mode === '25d' ? '2.5D 车模加载失败' : '3D 车模加载失败'); mode = '2d'; }
-      if (mode === '25d' && S.car3d && !S.car3d.setPano) { toast('2.5D 组件尚未就绪'); mode = '2d'; }
-    }
-    S.carMode = mode;
-    S.mode3d = (mode === '3d');
-    S.modePano = (mode === '25d');
-    if (img) img.classList.toggle('hidden', mode !== '2d');
-    cv.classList.toggle('hidden', mode === '2d');
-    var stageEl = $('car-stage');
-    if (stageEl) stageEl.classList.toggle('stage-dark', mode === '3d');
-    if (S.car3d) {
-      if (S.car3d.setPano) S.car3d.setPano(mode === '25d');
-      if (S.car3d.setPaint) S.car3d.setPaint(mode === '3d' ? (S.paint || 'silver') : 'white');
-      if (mode !== '2d' && S.car3d.resize) S.car3d.resize();
-    }
-    if (b3) b3.classList.toggle('on', mode === '3d');
-    if (b25) b25.classList.toggle('on', mode === '25d');
-    var opts = document.querySelectorAll('#mode-opts [data-mode]');
-    for (var mi = 0; mi < opts.length; mi++) opts[mi].classList.toggle('on', opts[mi].getAttribute('data-mode') === mode);
-    var cur = $('mode-cur'), mb = $('btn-modes');
-    if (cur) cur.textContent = mode === '25d' ? '2.5D' : (mode === '3d' ? '3D' : '2D');
-    if (mb) mb.classList.toggle('has-mode', mode !== '2d');
-    applyStaticPaint();
-  }
-  function setModeMenu(open) {
-    var box = $('stage-modes'), btn = $('btn-modes');
-    S.modeOpen = !!open;
-    if (box) box.classList.toggle('open', !!open);
-    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-  }
-
-  /* ---------------- 车内视角切换 ---------------- */
-  function toggleInterior() {
-    if (!S.car3d) { toast('请先切到 3D 车模'); return; }
-    var to = !S.car3d.isInterior();
-    S.car3d.setInterior(to);
-    var btn = $('btn-interior');
-    var t = $('btn-interior-t');
-    if (t) t.textContent = to ? '返回车外' : '进入车内';
-    if (btn) btn.classList.toggle('on', to);
-    var tag = document.querySelector('.stage-tag span');
-    if (tag) tag.textContent = to ? '左右拖动环视座舱' : '拖动 360° 旋转';
-    toast(to ? '已进入车内 · 左右拖动画面可环视' : '已返回车外 · 拖动车模 360° 旋转');
+  /* ---------------- 车辆展台：仅 2D 静态图（2.5D / 3D 已移除） ---------------- */
+  function setCarMode() {
+    S.carMode = '2d'; S.mode3d = false; S.modePano = false;
+    var img = $('car-static'), stageEl = $('car-stage');
+    if (img) img.classList.remove('hidden');
+    if (stageEl) stageEl.classList.remove('stage-dark');
   }
 
   /* ---------------- 车辆位置地图 ---------------- */
@@ -4598,15 +4482,6 @@
       if (!t || !t.closest) return;
       var ab = t.closest('#btn-allctrl');
       if (ab) { openAllCtrl(); return; }
-      var pt = t.closest('[data-paint-toggle]');
-      if (pt) {
-        S.paintOpen = !(S.paintOpen !== false);
-        try { localStorage.setItem('hqlink_paint_open', S.paintOpen ? '1' : '0'); } catch (e) {}
-        renderPaintBar();
-        return;
-      }
-      var pd = t.closest('.paint-dot');
-      if (pd && pd.dataset.paint) { setPaint(pd.dataset.paint); return; }
       var cp = t.closest('[data-cap]');
       if (cp) { openCapSheet(); return; }
       var cb = t.closest('.qbtn,.chip-btn');
@@ -4646,20 +4521,6 @@
       setTimeout(function () { $('drv-refresh').classList.remove('spin'); }, 900);
     });
 
-    var modesBox = $('stage-modes'), modesBtn = $('btn-modes');
-    if (modesBtn) modesBtn.addEventListener('click', function (e) { e.stopPropagation(); setModeMenu(!S.modeOpen); });
-    if (modesBox) {
-      modesBox.addEventListener('click', function (e) { e.stopPropagation(); });
-      var modeOpts = modesBox.querySelectorAll('[data-mode]');
-      for (var mo = 0; mo < modeOpts.length; mo++) {
-        modeOpts[mo].addEventListener('click', function () {
-          var picked = this.getAttribute('data-mode');
-          setCarMode(picked === S.carMode ? '2d' : picked);
-          setModeMenu(false);
-        });
-      }
-    }
-    document.addEventListener('click', function () { if (S.modeOpen) setModeMenu(false); });
     $('btn-sos').addEventListener('click', openSosPage);
     $('sos-back').addEventListener('click', closeSosPage);
     $('sos-cats').addEventListener('click', function (e) {
@@ -4963,13 +4824,9 @@
     S.version = b.version || '0.0.0.16';
     S.avatar = b.avatar || '';
     S.bio = b.bio || '';
-    try { S.paint = localStorage.getItem('hqlink_paint_static') || 'silver'; } catch (e) { S.paint = 'silver'; }
-    try { S.paintOpen = localStorage.getItem('hqlink_paint_open') !== '0'; } catch (e) { S.paintOpen = true; }
     S.mirrorFolded = true;
-    renderPaintBar();
-    setCarMode(S.carMode || '2d');
+    setCarMode();
 
-    // 3D 车模改为点击右上角视角模式按钮时按需初始化，首屏保持静态车图
     buildCtrl();
     bindEvents();
     bindPullRefresh();

@@ -64,7 +64,12 @@ jobs:
 
       - name: Verify IPA contents
         run: |
-          unzip -l HongqiLINK-*-unsigned.ipa | grep -E 'Payload/HongqiLINK.app/(Info.plist|web/index.html|web/app.js|web/h5.glb|web/ios-glass.css|certs/client.p12|certs/pinned_leaf.der)$'
+          unzip -l HongqiLINK-*-unsigned.ipa > ipa-list.txt
+          grep -E 'Payload/HongqiLINK.app/(Info.plist|web/index.html|web/app.js|web/ios-glass.css|certs/client.p12|certs/pinned_leaf.der)$' ipa-list.txt
+          if grep -E 'Payload/HongqiLINK.app/web/(h5\.glb|three\.min\.js|GLTFLoader\.js|car3d\.js|car360\.js|paint_mask\.png|car360/)' ipa-list.txt; then
+            echo "2.5D/3D resources should have been removed" >&2
+            exit 1
+          fi
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4

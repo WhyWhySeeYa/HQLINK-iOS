@@ -2,7 +2,7 @@
 
 非官方红旗车主 iOS 客户端 —— 由 Android 开源项目 [`z915088581/HQLINK_APP`](https://github.com/z915088581/HQLINK_APP) 移植。
 
-界面复用原项目的 WebView 前端（HTML/CSS/JS + Three.js 3D 展台），原生层用 **Swift** 完整重写
+界面复用原项目的 WebView 前端（HTML/CSS/JS，已移除 2.5D / 3D 车模以减小安装包体积），原生层用 **Swift** 完整重写
 （WKWebView + JS 桥、mTLS 网络层、证书固定、AES 签名、扫码、相册、二维码、地图、头像上传、控车轮询等）。
 
 > 本项目为非官方开源项目，与一汽红旗无隶属或合作关系。所有商标、车型名称归其权利人所有。
@@ -11,7 +11,7 @@
 
 - 车辆状态：车门、车锁、车窗、天窗、后备箱、胎压、油量、续航、位置等
 - 车控：解闭锁、寻车、空调、车窗/天窗/后备箱控制等（以官方接口权限为准）
-- 爱车展台：2D 静态图 / 2.5D 白底棚拍展台 / 3D 黑色方格展台
+- 爱车展台：2D 静态车图
 - 驾驶数据：历史行程、起终点位置与分时段统计
 - 服务：服务预约、服务权益、服务记录、保养计划、附近门店
 - 用车工具：保险到期提醒、保养提醒、违章/年检等常用入口
@@ -85,7 +85,6 @@ HQLINK-iOS/
 
 | 位置 | 改动 |
 |---|---|
-| `web/car3d.js` | `https://hqlink.local/glb/h5.glb` → `hqapp://local/h5.glb` |
 | `web/app.js` `init()` | `N.boot()` 同步调用 → `await call('boot')` |
 | `web/app.js` 修改手机号 | `N.setPhone(v)` → `await call('setPhone', v)` |
 | `web/app.js` `openSyncSheet()` | `N.exportSession()` / `N.makeQr(code)` → `await call(...)` |
@@ -103,7 +102,7 @@ HQLINK-iOS/
 
 ## 开源协议
 
-除非另有说明，本项目源码采用 MIT License。`Resources/web/h5.glb`、`car360/` 等素材不在 MIT 范围（见 [NOTICE](NOTICE)）。
+除非另有说明，本项目源码采用 MIT License。`Resources/web/img/` 下的车型图片等素材不在 MIT 范围（见 [NOTICE](NOTICE)）。
 原始 Android 项目：[z915088581/HQLINK_APP](https://github.com/z915088581/HQLINK_APP)（MIT）。
 
 ## 免责声明
